@@ -1,0 +1,185 @@
+.panel {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--tv-color-pane-background);
+    color: var(--tv-color-text-primary);
+}
+
+.header {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--tv-color-border);
+}
+
+.headerContent {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.title {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.symbol {
+    color: var(--tv-color-brand);
+    font-weight: 600;
+}
+
+.closeButton {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--tv-color-text-secondary);
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+
+.closeButton:hover {
+    background-color: var(--tv-color-toolbar-button-background-hover);
+    color: var(--tv-color-text-primary);
+}
+
+.content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+}
+
+.field {
+    margin-bottom: 20px;
+}
+
+.label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tv-color-text-primary);
+    margin-bottom: 8px;
+}
+
+.input,
+.select {
+    width: 100%;
+    padding: 10px 12px;
+    background-color: var(--tv-color-input-background);
+    border: 1px solid var(--tv-color-border);
+    border-radius: 4px;
+    color: var(--tv-color-text-primary);
+    font-size: 14px;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+}
+
+.input:focus,
+.select:focus {
+    outline: none;
+    border-color: var(--tv-color-brand);
+    box-shadow: 0 0 0 2px rgba(41, 98, 255, 0.1);
+}
+
+.inputError {
+    border-color: var(--tv-color-down, #ef5350);
+}
+
+.errorMessage {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--tv-color-down, #ef5350);
+}
+
+.conditionPreview {
+    padding: 12px;
+    background-color: var(--tv-color-input-background);
+    border: 1px solid var(--tv-color-border);
+    border-radius: 4px;
+    font-size: 13px;
+    color: var(--tv-color-text-secondary);
+    margin-bottom: 20px;
+}
+
+.notificationSection {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--tv-color-border);
+}
+
+.sectionLabel {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tv-color-text-primary);
+    margin-bottom: 12px;
+}
+
+.notificationOptions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.checkboxLabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--tv-color-text-primary);
+    cursor: pointer;
+}
+
+.checkboxLabel input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    accent-color: var(--tv-color-brand);
+}
+
+.footer {
+    padding: 16px;
+    border-top: 1px solid var(--tv-color-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.button {
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+}
+
+.saveButton {
+    background-color: var(--tv-color-brand);
+    color: #fff;
+}
+
+.saveButton:hover:not(:disabled) {
+    background-color: var(--tv-color-brand-hover, #1e53e5);
+}
+
+.saveButton:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

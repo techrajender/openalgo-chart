@@ -134,16 +134,18 @@
     cursor: pointer;
     color: var(--tv-color-toolbar-button-text);
     transition: color 0.1s, background-color 0.1s;
-    border: none;
+    border: 1px solid transparent;
     background: transparent;
     font-family: -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
     font-size: 14px;
     font-weight: 500;
+    box-sizing: border-box;
 }
 
 .button:hover:not(:disabled) {
     background-color: var(--tv-color-toolbar-button-background-hover);
     color: var(--tv-color-toolbar-button-text-hover);
+    border-color: transparent;
 }
 
 .button:disabled {
@@ -713,6 +715,8 @@
 /* Theme Toggle Button */
 .themeToggle {
     transition: transform 0.2s ease, color 0.2s ease;
+    transform-origin: center;
+    will-change: transform;
 }
 
 .themeToggle:hover {
@@ -783,6 +787,8 @@
     justify-content: center;
     gap: 6px;
     padding: 0 4px;
+    min-width: fit-content;
+    box-sizing: border-box;
     cursor: default;
     position: relative;
     z-index: 10001;
@@ -835,7 +841,9 @@
 .iconButton:not(:disabled):hover .connectionStatus .disconnected {
     opacity: 0.8;
     transform: scale(1.1);
+    transform-origin: center;
     transition: opacity 0.2s ease, transform 0.2s ease;
+    will-change: transform;
 }
 
 /* Live icon pulse animation */

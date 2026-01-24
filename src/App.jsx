@@ -15,7 +15,9 @@ import { globalAlertMonitor } from './services/globalAlertMonitor';
 import BottomBar from './components/BottomBar/BottomBar';
 import ChartGrid from './components/Chart/ChartGrid';
 import AlertDialog from './components/Alert/AlertDialog';
+import AlertPanel from './components/Alert/AlertPanel';
 import IndicatorAlertDialog from './components/IndicatorAlert/IndicatorAlertDialog';
+import IndicatorAlertPanel from './components/IndicatorAlert/IndicatorAlertPanel';
 import RightToolbar from './components/Toolbar/RightToolbar';
 import AlertsPanel from './components/Alerts/AlertsPanel';
 import ApiKeyDialog from './components/ApiKeyDialog/ApiKeyDialog';
@@ -751,7 +753,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
     chartRefs,
     activeChartId,
     setAlertPrice,
-    setIsAlertOpen,
+    setIsAlertOpen: () => setActiveRightPanel('createAlert'), // Open panel instead of dialog
     showToast,
     currentSymbol,
     currentExchange,
@@ -924,6 +926,8 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
   const lastActiveListIdRef = React.useRef(null);
   // Track fetch state to prevent race condition where second effect run aborts first run's requests
   const watchlistFetchingRef = React.useRef(false);
+  // Store WebSocket subscription to avoid re-subscribing all symbols when adding new ones
+  const watchlistWsRef = React.useRef(null);
 
   // Track previous prices for alert crossing detection (key: "SYMBOL:EXCHANGE", value: last price)
   const alertPricesRef = React.useRef(new Map());
@@ -1012,7 +1016,6 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
       return;
     }
 
-    let ws = null;
     let mounted = true;
     let initialDataLoaded = false;
     const abortController = new AbortController();
@@ -1170,8 +1173,10 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
           setWatchlistLoading(false);
           initialDataLoaded = true;
 
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.close();
+          // Close existing WebSocket subscription if it exists (for full reload)
+          if (watchlistWsRef.current) {
+            watchlistWsRef.current.close();
+            watchlistWsRef.current = null;
           }
 
           // === MERGE alert symbols with watchlist symbols ===
@@ -1191,7 +1196,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
           console.log('Additional alert symbols:', additionalAlertSymbols.length);
           console.log('Total subscribed:', allSymbolsToSubscribe.length);
 
-          ws = subscribeToMultiTicker(allSymbolsToSubscribe, (ticker) => {
+          watchlistWsRef.current = subscribeToMultiTicker(allSymbolsToSubscribe, (ticker) => {
             if (!mounted || !initialDataLoaded) return;
 
             // === ALERT MONITORING: Check chart alerts with proper crossing detection ===
@@ -1556,17 +1561,119 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
       if (mounted && validResults.length > 0) {
         setWatchlistData(prev => [...prev, ...validResults]);
       }
+
+      // Incrementally add new symbols to WebSocket subscription without closing existing connection
+      // The SharedWebSocketManager will only subscribe to symbols that aren't already subscribed
+      if (mounted && addedSymbolObjs.length > 0) {
+        // Merge alert symbols with new watchlist symbols
+        const alertSymbols = getAlertSymbols();
+        const newSymbolKeys = new Set(addedSymbolObjs.map(s =>
+          typeof s === 'string' ? `${s}:NSE` : `${s.symbol}:${s.exchange || 'NSE'}`
+        ));
+        
+        const additionalAlertSymbols = alertSymbols.filter(as =>
+          !newSymbolKeys.has(`${as.symbol}:${as.exchange}`)
+        );
+
+        const allNewSymbolsToSubscribe = [...addedSymbolObjs, ...additionalAlertSymbols];
+        
+        console.log('=== INCREMENTAL WEBSOCKET SUBSCRIPTION ===');
+        console.log('New symbols to subscribe:', allNewSymbolsToSubscribe.length);
+        
+        // Subscribe to new symbols - SharedWebSocketManager handles incremental subscription
+        // Don't close existing subscription, just add new ones
+        subscribeToMultiTicker(allNewSymbolsToSubscribe, (ticker) => {
+          if (!mounted || !initialDataLoaded) return;
+
+          // Same callback logic as full subscription
+          // === ALERT MONITORING ===
+          try {
+            const chartAlertsStr = localStorage.getItem('tv_chart_alerts');
+            if (chartAlertsStr) {
+              const chartAlertsData = JSON.parse(chartAlertsStr);
+              const alertKey = `${ticker.symbol}:${ticker.exchange || 'NSE'}`;
+              const symbolAlerts = chartAlertsData[alertKey] || [];
+
+              const currentPrice = parseFloat(ticker.last);
+              if (!Number.isFinite(currentPrice)) return;
+
+              const prevPrice = alertPricesRef.current.get(alertKey);
+              alertPricesRef.current.set(alertKey, currentPrice);
+
+              if (prevPrice !== undefined) {
+                for (const alert of symbolAlerts) {
+                  if (alert.triggered || !alert.price) continue;
+
+                  const alertPrice = parseFloat(alert.price);
+                  if (!Number.isFinite(alertPrice)) continue;
+
+                  const crossed = (prevPrice <= alertPrice && currentPrice > alertPrice) ||
+                                  (prevPrice >= alertPrice && currentPrice < alertPrice) ||
+                                  (prevPrice < alertPrice && currentPrice >= alertPrice) ||
+                                  (prevPrice > alertPrice && currentPrice <= alertPrice);
+
+                  if (crossed) {
+                    alert.triggered = true;
+                    chartAlertsData[alertKey] = symbolAlerts;
+                    localStorage.setItem('tv_chart_alerts', JSON.stringify(chartAlertsData));
+                    playAlertSound();
+                    showToast(`Alert triggered: ${ticker.symbol} @ ${alertPrice}`, 'success');
+                  }
+                }
+              }
+            }
+          } catch (err) {
+            // Silent fail for alert monitoring
+          }
+
+          // === Update watchlist data ===
+          setWatchlistData(prev => {
+            const tickerExchange = ticker.exchange || 'NSE';
+            const index = prev.findIndex(item =>
+              item.symbol === ticker.symbol && item.exchange === tickerExchange
+            );
+            if (index !== -1) {
+              const newData = [...prev];
+              newData[index] = {
+                ...newData[index],
+                last: ticker.last.toFixed(2),
+                open: ticker.open,
+                volume: ticker.volume,
+                chg: ticker.chg.toFixed(2),
+                chgP: ticker.chgP.toFixed(2) + '%',
+                up: ticker.chg >= 0
+              };
+              return newData;
+            }
+            // Fallback: Create item from WebSocket data
+            const symbolData = watchlistSymbolsRef.current.find(s => {
+              if (typeof s === 'string') return s === ticker.symbol;
+              return s.symbol === ticker.symbol && s.exchange === tickerExchange;
+            });
+            if (symbolData) {
+              return [...prev, {
+                symbol: ticker.symbol,
+                exchange: tickerExchange,
+                last: ticker.last.toFixed(2),
+                open: ticker.open,
+                volume: ticker.volume,
+                chg: ticker.chg.toFixed(2),
+                chgP: ticker.chgP.toFixed(2) + '%',
+                up: ticker.chg >= 0
+              }];
+            }
+            return prev;
+          });
+        });
+      }
     };
 
     // Decide update strategy
     // Note: watchlistData.length === 0 check handles React strict mode double-invocation
     // where first effect's cleanup aborts requests before they complete
-    // FIX: Also trigger full reload when symbols are ADDED, because incremental add
-    // does not update WebSocket subscription (hydrateAddedSymbols only fetches REST data).
-    // Without full reload, adding a symbol causes all watchlist updates to stop.
+    // FIX: Handle symbol additions incrementally to avoid re-subscribing all symbols
     const needsFullReload = isInitialLoad || isListSwitch ||
-      (currentSymbolKeys.length > 0 && watchlistData.length === 0) ||
-      addedSymbolKeys.length > 0;
+      (currentSymbolKeys.length > 0 && watchlistData.length === 0);
 
     console.log('=== UPDATE STRATEGY ===');
     console.log('isInitialLoad:', isInitialLoad, 'isListSwitch:', isListSwitch);
@@ -1575,10 +1682,13 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
     console.log('addedSymbolKeys:', addedSymbolKeys.length, 'removedSymbolKeys:', removedSymbolKeys.length);
 
     if (needsFullReload) {
-      // Full reload for initial load, watchlist switch, empty data, or symbol additions
-      // Symbol additions need full reload because WebSocket subscription must be refreshed
+      // Full reload for initial load, watchlist switch, or empty data
       console.log('>>> Calling hydrateWatchlist()');
       hydrateWatchlist();
+    } else if (addedSymbolKeys.length > 0) {
+      // Handle symbol additions incrementally - fetch REST data and add to WebSocket
+      console.log('>>> Calling hydrateAddedSymbols() for', addedSymbolKeys.length, 'new symbols');
+      hydrateAddedSymbols();
     } else if (removedSymbolKeys.length > 0) {
       // Only removals can be handled incrementally (no WebSocket change needed)
       // Parse composite keys to filter out removed items
@@ -1595,9 +1705,8 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
       mounted = false;
       abortController.abort();
       watchlistFetchingRef.current = false;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
+      // Don't close WebSocket here - let it persist for incremental updates
+      // Only close on unmount or full reload
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchlistSymbolsKey, watchlistsState.activeListId, isAuthenticated, handleRemoveFromWatchlist]);
@@ -2028,7 +2137,6 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             onFullScreen={handleFullScreen}
             onReplayClick={handleReplayClick}
             isReplayMode={isReplayMode}
-            onAlertClick={handleAlertClick}
             onCompareClick={handleCompareClick}
             layout={layout}
             onLayoutChange={handleLayoutChange}
@@ -2040,10 +2148,6 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
 
             strategyConfig={activeChart?.strategyConfig}
             onIndicatorSettingsClick={() => setIsIndicatorSettingsOpen(true)}
-            onIndicatorAlertClick={() => {
-              setIndicatorAlertToEdit(null); // Ensure creation mode
-              setIsIndicatorAlertOpen(true);
-            }}
             onOptionsClick={() => setIsOptionChainOpen(true)}
             onHeatmapClick={() => setIsSectorHeatmapOpen(true)}
             onOpenConnectionStatus={() => setActiveRightPanel('connectionStatus')}
@@ -2198,6 +2302,29 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                 ));
               }}
             />
+          ) : activeRightPanel === 'createAlert' ? (
+            <AlertPanel
+              onSave={handleSaveAlert}
+              initialPrice={alertPrice}
+              symbol={currentSymbol}
+              onClose={() => {
+                setActiveRightPanel(null);
+                setAlertPrice(null);
+              }}
+            />
+          ) : activeRightPanel === 'createIndicatorAlert' ? (
+            <IndicatorAlertPanel
+              onSave={handleSaveIndicatorAlert}
+              activeIndicators={activeChart?.indicators || []}
+              symbol={currentSymbol}
+              exchange={currentExchange}
+              currentInterval={currentInterval}
+              alertToEdit={indicatorAlertToEdit}
+              onClose={() => {
+                setActiveRightPanel(null);
+                setIndicatorAlertToEdit(null);
+              }}
+            />
           ) : activeRightPanel === 'alerts' ? (
             <AlertsPanel
               alerts={alerts}
@@ -2214,7 +2341,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
               onEditAlert={(alert) => {
                 if (alert.type === 'indicator') {
                   setIndicatorAlertToEdit(alert);
-                  setIsIndicatorAlertOpen(true);
+                  setActiveRightPanel('createIndicatorAlert');
                   // Ensure we are on the correct symbol if needed
                   setCharts(prev => prev.map(chart =>
                     chart.id === activeChartId ? { ...chart, symbol: alert.symbol, exchange: alert.exchange || 'NSE', strategyConfig: null } : chart
@@ -2324,7 +2451,25 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
         rightToolbar={
           <RightToolbar
             activePanel={activeRightPanel}
-            onPanelChange={handleRightPanelToggle}
+            onPanelChange={(panel) => {
+              // Special handling for createAlert - get current price first
+              if (panel === 'createAlert') {
+                const activeRef = chartRefs.current[activeChartId];
+                if (activeRef) {
+                  const price = activeRef.getCurrentPrice();
+                  if (price !== null) {
+                    setAlertPrice(price);
+                    handleRightPanelToggle(panel);
+                  } else {
+                    showToast('No price data available', 'error');
+                  }
+                } else {
+                  handleRightPanelToggle(panel);
+                }
+              } else {
+                handleRightPanelToggle(panel);
+              }
+            }}
             badges={{ alerts: unreadAlertCount }}
             onOptionsClick={() => setIsOptionChainOpen(true)}
             onHeatmapClick={() => setIsSectorHeatmapOpen(true)}

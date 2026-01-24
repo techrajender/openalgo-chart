@@ -771,29 +771,9 @@ const Topbar = ({
                                                 </div>
                                             </div>
 
-                                            {/* Alerts, Replay & Option Chain */}
+                                            {/* Replay & Option Chain */}
                                             <div className={styles.separatorWrap}><div className={styles.separator}></div></div>
                                             <div className={styles.group}>
-                                                <button className={classNames(styles.button)} aria-label="Create Alert" onClick={onAlertClick}>
-                                                    <div className={styles.icon}>
-                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="m19.54 4.5 3.96 4.32-.74.68-3.96-4.32.74-.68ZM7.46 4.5 3.5 8.82l.74.68L8.2 5.18l-.74-.68ZM19.74 10.33A7.5 7.5 0 0 1 21 14.5v.5h1v-.5a8.5 8.5 0 1 0-8.5 8.5h.5v-1h-.5a7.5 7.5 0 1 1 6.24-11.67Z"></path><path fill="currentColor" d="M13 9v5h-3v1h4V9h-1ZM19 20v-4h1v4h4v1h-4v4h-1v-4h-4v-1h4Z"></path></svg>
-                                                    </div>
-                                                    <div className={styles.text}>Alert</div>
-                                                </button>
-                                                <Tooltip content="Create Indicator Alert" position="bottom">
-                                                    <button
-                                                        className={classNames(styles.button)}
-                                                        aria-label="Create Indicator Alert"
-                                                        onClick={onIndicatorAlertClick}
-                                                    >
-                                                        <div className={styles.icon}>
-                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="none">
-                                                                <path stroke="currentColor" d="M20 17l-5 5M15 17l5 5M9 11.5h7M17.5 8a2.5 2.5 0 0 0-5 0v11a2.5 2.5 0 0 1-5 0"></path>
-                                                            </svg>
-                                                        </div>
-                                                        <div className={styles.text}>Indicator Alert</div>
-                                                    </button>
-                                                </Tooltip>
                                                 <button className={classNames(styles.button, { [styles.isActive]: isReplayMode })} aria-label="Bar Replay" onClick={onReplayClick}>
                                                     <div className={styles.icon}>
                                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="none" stroke="currentColor" d="M13.5 20V9l-6 5.5 6 5.5zM21.5 20V9l-6 5.5 6 5.5z"></path></svg>
