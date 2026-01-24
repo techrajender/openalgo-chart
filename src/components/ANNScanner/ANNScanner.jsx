@@ -6,6 +6,7 @@ import ANNScannerItem from './ANNScannerItem';
 import { sortResults, filterResults } from '../../services/annScannerService';
 import { getStockList, STOCK_LIST_OPTIONS } from '../../data/stockLists';
 import { SECTORS, getSector } from '../PositionTracker/sectorMapping';
+import { isMarketOpen } from '../../utils/marketHours';
 
 // Default column widths - updated with new columns
 const DEFAULT_COLUMN_WIDTHS = {
@@ -161,11 +162,16 @@ const ANNScanner = ({
       setCountdown(prev => Math.max(0, prev - 1));
     }, 1000);
 
-    // Scan interval
+    // Scan interval (only during market hours)
     intervalRef.current = setInterval(() => {
       if (!isScanning && isAuthenticated) {
-        handleScan();
-        setCountdown(Math.floor(config.ms / 1000));
+        // Check market hours before scanning
+        if (isMarketOpen('NSE')) {
+          handleScan();
+          setCountdown(Math.floor(config.ms / 1000));
+        } else {
+          console.log('[ANNScanner] Market closed, skipping scan');
+        }
       }
     }, config.ms);
 

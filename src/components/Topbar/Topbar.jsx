@@ -1,12 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Fragment } from 'react';
 import styles from './Topbar.module.css';
 import classNames from 'classnames';
 import { intervalToSeconds } from '../../utils/timeframes';
 import { getIntervals } from '../../services/openalgo';
 import { logger } from '../../utils/logger.js';
 import Tooltip from '../Tooltip/Tooltip';
+import { ping } from '../../services/accountService';
+import { subscribeToConnectionStatus, ConnectionState } from '../../services/connectionStatus';
+import { sharedWebSocket } from '../../services/openalgo';
 import {
-    Plus, Star, Trash2, X, AlertCircle, Loader2, Layout as LayoutIcon, BarChart3, Bookmark
+    Plus, Star, Trash2, X, AlertCircle, Loader2, Layout as LayoutIcon, BarChart3, Bookmark, Circle, Radio, WifiOff
 } from 'lucide-react';
 
 // Import extracted components (ready for future use)
@@ -23,7 +26,8 @@ const Topbar = ({
     layout, onLayoutChange, onSaveLayout, onAlertClick, onIndicatorAlertClick, onCompareClick, onReplayClick,
     isReplayMode = false, onSettingsClick, onTemplatesClick, onChartTemplatesClick,
     onStraddleClick, strategyConfig = null,
-    onOptionsClick, onHeatmapClick, onAddIndicator
+    onOptionsClick, onHeatmapClick, onAddIndicator,
+    onOpenConnectionStatus
 }) => {
 
     const [showIndicators, setShowIndicators] = useState(false);
@@ -50,6 +54,13 @@ const Topbar = ({
         Custom: true
     });
 
+    // Backend connection status
+    const [isBackendConnected, setIsBackendConnected] = useState(false);
+    const [showConnectionLostDialog, setShowConnectionLostDialog] = useState(false);
+    const [wsConnectionStatus, setWsConnectionStatus] = useState(ConnectionState.DISCONNECTED);
+    const [pingStatus, setPingStatus] = useState(false);
+    const wasConnectedRef = useRef(false); // Track previous connection state using ref
+
     const toggleSection = (section) => {
         setExpandedSections(prev => ({
             ...prev,
@@ -63,6 +74,85 @@ const Topbar = ({
     const indicatorRef = useRef(null);
     const snapshotRef = useRef(null);
     const layoutRef = useRef(null);
+
+    // Subscribe to WebSocket connection status
+    useEffect(() => {
+        const unsubscribe = subscribeToConnectionStatus((status) => {
+            setWsConnectionStatus(status);
+        });
+
+        return unsubscribe;
+    }, []);
+
+    // Check backend connection status via ping
+    useEffect(() => {
+        const checkBackendConnection = async () => {
+            try {
+                const result = await ping();
+                setPingStatus(result !== null);
+            } catch (error) {
+                setPingStatus(false);
+            }
+        };
+
+        // Check immediately
+        checkBackendConnection();
+
+        // Check every 10 seconds
+        const interval = setInterval(checkBackendConnection, 10000);
+
+        return () => clearInterval(interval);
+    }, []);
+
+    // Combine ping status and WebSocket status to determine overall connection
+    useEffect(() => {
+        const wsConnected = wsConnectionStatus === ConnectionState.CONNECTED;
+        const newConnectionStatus = pingStatus || wsConnected;
+        
+        // Detect transition from connected to disconnected
+        // Only show dialog if we were previously connected and now disconnected
+        if (wasConnectedRef.current && !newConnectionStatus) {
+            // Connection was lost - show dialog
+            setShowConnectionLostDialog(true);
+        }
+        
+        // Update connection state
+        setIsBackendConnected(newConnectionStatus);
+        
+        // Update previous state in ref
+        wasConnectedRef.current = newConnectionStatus;
+    }, [pingStatus, wsConnectionStatus]);
+
+    // Handle reconnect button click
+    const handleReconnect = () => {
+        if (onOpenConnectionStatus) {
+            // Open connection status panel
+            onOpenConnectionStatus();
+        } else {
+            // Fallback: direct reconnect if no callback provided
+            if (!isBackendConnected) {
+                // Force WebSocket reconnection
+                sharedWebSocket.reconnect();
+                // Also trigger a ping check
+                ping().then(result => {
+                    setPingStatus(result !== null);
+                }).catch(() => {
+                    setPingStatus(false);
+                });
+            }
+        }
+    };
+
+    // Handle connection lost dialog close
+    const handleConnectionLostDialogClose = () => {
+        setShowConnectionLostDialog(false);
+    };
+
+    // Handle reconnect from dialog
+    const handleDialogReconnect = () => {
+        setShowConnectionLostDialog(false);
+        handleReconnect();
+    };
 
     // Helper to get full name for tooltip
     const getFullTimeframeName = (value) => {
@@ -416,23 +506,6 @@ const Topbar = ({
                                                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M13.5 6a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM4 14.5a9.5 9.5 0 1 1 19 0 9.5 9.5 0 0 1-19 0z"></path><path fill="currentColor" d="M9 14h4v-4h1v4h4v1h-4v4h-1v-4H9v-1z"></path></svg>
                                                     </div>
                                                 </button>
-                                                {/* Strategy Chart Button */}
-                                                <Tooltip content={strategyConfig ? strategyConfig.displayName : "Create Option Strategy Chart"} position="bottom">
-                                                    <button
-                                                        className={classNames(styles.button, styles.iconButton, { [styles.isActive]: !!strategyConfig })}
-                                                        aria-label="Option Strategy Chart"
-                                                        onClick={onStraddleClick}
-                                                    >
-                                                        <div className={styles.icon}>
-                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                <path d="M3 17l6-6 4 4 8-8" />
-                                                                <path d="M17 7h4v4" />
-                                                                <path d="M3 7l6 6 4-4 8 8" />
-                                                                <path d="M17 17h4v-4" />
-                                                            </svg>
-                                                        </div>
-                                                    </button>
-                                                </Tooltip>
                                             </div>
                                             {/* Timeframes */}
                                             <div className={styles.separatorWrap}><div className={styles.separator}></div></div>
@@ -727,20 +800,6 @@ const Topbar = ({
                                                     </div>
                                                     <div className={styles.text}>Replay</div>
                                                 </button>
-                                                <button className={styles.button} aria-label="Option Chain" onClick={onOptionsClick}>
-                                                    <div className={styles.icon}>
-                                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28"><path fill="currentColor" d="M4 7h2v2H4V7zm4 0h16v2H8V7zM4 13h2v2H4v-2zm4 0h16v2H8v-2zM4 19h2v2H4v-2zm4 0h16v2H8v-2z"></path></svg>
-                                                    </div>
-                                                    <div className={styles.text}>Options</div>
-                                                </button>
-                                                <Tooltip content="Sector Heatmap" position="bottom">
-                                                    <button className={styles.button} aria-label="Sector Heatmap" onClick={onHeatmapClick}>
-                                                        <div className={styles.icon}>
-                                                            <BarChart3 size={20} strokeWidth={1.5} />
-                                                        </div>
-                                                        <div className={styles.text}>Heatmap</div>
-                                                    </button>
-                                                </Tooltip>
                                             </div>
 
                                             {/* Undo / Redo */}
@@ -833,12 +892,12 @@ const Topbar = ({
                                                     <div className={styles.icon}>
                                                         {theme === 'dark' ? (
                                                             /* Sun icon for switching to light */
-                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="28" height="28" fill="currentColor">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="18" height="18" fill="currentColor">
                                                                 <path d="M14 5a1 1 0 0 1-1-1V2a1 1 0 0 1 2 0v2a1 1 0 0 1-1 1ZM14 27a1 1 0 0 1-1-1v-2a1 1 0 0 1 2 0v2a1 1 0 0 1-1 1ZM27 14a1 1 0 0 1-1 1h-2a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1ZM5 14a1 1 0 0 1-1 1H2a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1ZM23.19 5.81a1 1 0 0 1 0 1.42l-1.42 1.41a1 1 0 0 1-1.41-1.41l1.41-1.42a1 1 0 0 1 1.42 0ZM7.64 21.36a1 1 0 0 1 0 1.41l-1.42 1.42a1 1 0 0 1-1.41-1.42l1.41-1.41a1 1 0 0 1 1.42 0ZM5.81 4.81a1 1 0 0 1 1.42 0l1.41 1.42a1 1 0 1 1-1.41 1.41L5.81 6.23a1 1 0 0 1 0-1.42ZM21.36 20.36a1 1 0 0 1 1.41 0l1.42 1.41a1 1 0 0 1-1.42 1.42l-1.41-1.42a1 1 0 0 1 0-1.41ZM14 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm-5 6a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z"></path>
                                                             </svg>
                                                         ) : (
                                                             /* Moon icon for switching to dark */
-                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                                                                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                                                             </svg>
                                                         )}
@@ -904,6 +963,40 @@ const Topbar = ({
                                                         </div>
                                                     )}
                                                 </div>
+
+                                            </div>
+
+                                            {/* Backend Connection Status - Extreme Right */}
+                                            <div className={styles.connectionStatusWrapper}>
+                                                <Tooltip content={isBackendConnected ? 'Backend Connected' : 'Backend Disconnected - Click to reconnect'} position="bottom">
+                                                    <button 
+                                                        className={classNames(styles.button, styles.connectionButton)} 
+                                                        aria-label={isBackendConnected ? 'Backend Connected' : 'Backend Disconnected - Click to reconnect'}
+                                                        onClick={handleReconnect}
+                                                        style={{ cursor: isBackendConnected ? 'default' : 'pointer' }}
+                                                    >
+                                                        <div className={styles.connectionStatus}>
+                                                            {isBackendConnected ? (
+                                                                <>
+                                                                    <Radio 
+                                                                        size={16} 
+                                                                        className={styles.liveIcon}
+                                                                    />
+                                                                    <span className={styles.liveText}>Connected</span>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Circle 
+                                                                        size={16} 
+                                                                        fill="currentColor" 
+                                                                        className={styles.disconnectedIcon}
+                                                                    />
+                                                                    <span className={styles.disconnectedText}>DISCONNECTED</span>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </button>
+                                                </Tooltip>
                                             </div>
 
                                         </div>
@@ -914,6 +1007,38 @@ const Topbar = ({
                     </div>
                 </div>
             </div>
+
+            {/* Connection Lost Dialog */}
+            {showConnectionLostDialog && (
+                <div className={styles.connectionLostOverlay} onClick={handleConnectionLostDialogClose}>
+                    <div className={styles.connectionLostDialog} onClick={(e) => e.stopPropagation()}>
+                        <div className={styles.connectionLostHeader}>
+                            <WifiOff size={24} className={styles.connectionLostIcon} />
+                            <h3 className={styles.connectionLostTitle}>Connection Lost</h3>
+                        </div>
+                        <div className={styles.connectionLostBody}>
+                            <p className={styles.connectionLostMessage}>
+                                The connection to the backend server has been lost. Please check your network connection and try to reconnect.
+                            </p>
+                        </div>
+                        <div className={styles.connectionLostFooter}>
+                            <button
+                                className={styles.connectionLostCloseBtn}
+                                onClick={handleConnectionLostDialogClose}
+                            >
+                                Close
+                            </button>
+                            <button
+                                className={styles.connectionLostReconnectBtn}
+                                onClick={handleDialogReconnect}
+                                autoFocus
+                            >
+                                Reconnect
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

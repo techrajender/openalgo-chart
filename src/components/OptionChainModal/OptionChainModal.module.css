@@ -79,7 +79,7 @@
 
 /* Modal */
 .modal {
-    width: 950px;
+    width: 1200px;
     max-width: 95vw;
     max-height: 85vh;
     background: var(--oc-bg);
@@ -94,7 +94,7 @@
 
 /* Wider modal for Greeks view */
 .modalWide {
-    width: 1150px;
+    width: 1400px;
 }
 
 

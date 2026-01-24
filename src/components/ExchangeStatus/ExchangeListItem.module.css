@@ -1,0 +1,154 @@
+.item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    margin: 4px 0;
+    font-size: 13px;
+    cursor: pointer;
+    border-bottom: 1px solid transparent;
+    position: relative;
+    min-width: 0;
+    overflow: visible;
+    gap: 8px;
+    transition: background-color 0.1s ease;
+}
+
+.item:hover {
+    background-color: var(--tv-color-toolbar-button-background-hover, #2A2E39);
+}
+
+.itemLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.exchangeName {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--tv-color-text-primary, #d1d4dc);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.itemRight {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    flex-shrink: 0;
+}
+
+.status {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+}
+
+.timings {
+    font-size: 10px;
+    color: var(--tv-color-text-secondary, #868993);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-items: flex-end;
+}
+
+.timeRow {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.currentTimeRow {
+    margin-top: 2px;
+    padding-top: 2px;
+    border-top: 1px solid var(--tv-color-border, #2A2E39);
+}
+
+.timeLabel {
+    font-size: 10px;
+    color: var(--tv-color-text-tertiary, #5d606b);
+    min-width: 35px;
+    text-align: right;
+}
+
+.timeValue {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--tv-color-text-secondary, #868993);
+    font-family: 'Courier New', monospace;
+    font-variant-numeric: tabular-nums;
+}
+
+.timeValue.inRange {
+    color: #26a69a;
+    font-weight: 600;
+}
+
+.timeValue.outOfRange {
+    color: #ef5350;
+}
+
+.inRangeBadge {
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background-color: rgba(38, 166, 154, 0.2);
+    color: #26a69a;
+    margin-left: 4px;
+    font-weight: 500;
+}
+
+.iconOpen {
+    color: #26a69a;
+}
+
+.iconClosed {
+    color: #ef5350;
+}
+
+.statusOpen {
+    background-color: rgba(38, 166, 154, 0.1);
+}
+
+.statusOpen .status {
+    background-color: rgba(38, 166, 154, 0.2);
+    color: #26a69a;
+}
+
+.statusClosed {
+    background-color: rgba(239, 83, 80, 0.1);
+}
+
+.statusClosed .status {
+    background-color: rgba(239, 83, 80, 0.2);
+    color: #ef5350;
+}
+
+.statusPreMarket {
+    background-color: rgba(255, 193, 7, 0.1);
+}
+
+.statusPreMarket .status {
+    background-color: rgba(255, 193, 7, 0.2);
+    color: #ffc107;
+}
+
+.statusWeekend {
+    background-color: rgba(158, 158, 158, 0.1);
+}
+
+.statusWeekend .status {
+    background-color: rgba(158, 158, 158, 0.2);
+    color: #9e9e9e;
+}

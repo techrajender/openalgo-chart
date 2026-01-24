@@ -24,19 +24,41 @@
     align-items: center;
     height: 100%;
     padding: 0 4px 0 12px;
-    width: 100%;
+    min-width: 100%;
+    width: max-content;
 }
 
 .wrapOverflow {
     flex: 1;
-    overflow: hidden;
+    overflow-x: auto;
+    overflow-y: hidden;
     height: 100%;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tv-color-border) transparent;
+}
+
+.wrapOverflow::-webkit-scrollbar {
+    height: 4px;
+}
+
+.wrapOverflow::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.wrapOverflow::-webkit-scrollbar-thumb {
+    background-color: var(--tv-color-border);
+    border-radius: 2px;
+}
+
+.wrapOverflow::-webkit-scrollbar-thumb:hover {
+    background-color: var(--tv-color-text-tertiary);
 }
 
 .wrap {
     height: 100%;
     display: flex;
     align-items: center;
+    min-width: 100%;
 }
 
 .scrollWrap {
@@ -45,20 +67,34 @@
     height: 100%;
     width: 100%;
     overflow-x: auto;
-    scrollbar-width: none;
-    /* Firefox */
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--tv-color-border) transparent;
 }
 
 .scrollWrap::-webkit-scrollbar {
-    display: none;
-    /* Chrome/Safari */
+    height: 4px;
+}
+
+.scrollWrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scrollWrap::-webkit-scrollbar-thumb {
+    background-color: var(--tv-color-border);
+    border-radius: 2px;
+}
+
+.scrollWrap::-webkit-scrollbar-thumb:hover {
+    background-color: var(--tv-color-text-tertiary);
 }
 
 .content {
     display: flex;
     align-items: center;
     height: 100%;
-    min-width: 100%;
+    min-width: max-content;
+    white-space: nowrap;
 }
 
 .innerWrap {
@@ -71,7 +107,7 @@
 .group {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 0;
 }
 
 .separatorWrap {
@@ -333,7 +369,7 @@
     align-items: center;
     margin-left: auto;
     padding-right: 4px;
-    gap: 2px;
+    gap: 0;
 }
 
 .fill {
@@ -730,4 +766,190 @@
 .snapshotItem svg {
     flex-shrink: 0;
     color: var(--tv-color-text-secondary);
+}
+
+/* Backend Connection Status Wrapper - Extreme Right */
+.connectionStatusWrapper {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    padding-right: 4px;
+}
+
+/* Backend Connection Status */
+.connectionStatus {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 4px;
+    cursor: default;
+    position: relative;
+    z-index: 10001;
+}
+
+.connectionStatus .connected {
+    color: #089981;
+}
+
+.connectionStatus .disconnected {
+    color: #f23645;
+}
+
+.connectionStatus .disconnectedIcon {
+    color: #f23645;
+    flex-shrink: 0;
+}
+
+.connectionStatus .disconnectedText {
+    font-size: 11px;
+    font-weight: 600;
+    color: #f23645;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.connectionStatus .liveIcon {
+    color: #26a69a;
+    animation: pulse-live 2s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+.connectionStatus .liveText {
+    font-size: 11px;
+    font-weight: 600;
+    color: #26a69a;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    animation: pulse-live 2s ease-in-out infinite;
+}
+
+.connectionButton {
+    padding: 0 8px;
+    width: auto;
+    min-width: auto;
+    margin-left: auto;
+}
+
+/* Hover effect for disconnected state (clickable) */
+.iconButton:not(:disabled):hover .connectionStatus .disconnected {
+    opacity: 0.8;
+    transform: scale(1.1);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+/* Live icon pulse animation */
+@keyframes pulse-live {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.6;
+    }
+}
+
+/* Connection Lost Dialog */
+.connectionLostOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10002;
+    backdrop-filter: blur(2px);
+}
+
+.connectionLostDialog {
+    background: var(--tv-color-dropdown-background, #1e222d);
+    border: 1px solid var(--tv-color-border, #2a2e39);
+    border-radius: 6px;
+    min-width: 360px;
+    max-width: 420px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    animation: slideIn 0.15s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.connectionLostHeader {
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--tv-color-border, #2a2e39);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.connectionLostIcon {
+    color: #f23645;
+    flex-shrink: 0;
+}
+
+.connectionLostTitle {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.connectionLostBody {
+    padding: 20px 24px;
+}
+
+.connectionLostMessage {
+    margin: 0;
+    font-size: 14px;
+    color: var(--tv-color-text-secondary, #787b86);
+    line-height: 1.6;
+}
+
+.connectionLostFooter {
+    padding: 16px 24px 20px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.connectionLostCloseBtn,
+.connectionLostReconnectBtn {
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+}
+
+.connectionLostCloseBtn {
+    background: transparent;
+    color: var(--tv-color-text-secondary, #787b86);
+    border: 1px solid var(--tv-color-border, #2a2e39);
+}
+
+.connectionLostCloseBtn:hover {
+    background: var(--tv-color-toolbar-button-background-hover, #2a2e39);
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.connectionLostReconnectBtn {
+    background: var(--tv-color-brand, #2962ff);
+    color: #fff;
+    border: 1px solid transparent;
+}
+
+.connectionLostReconnectBtn:hover {
+    background: var(--tv-color-brand-hover, #1e53e5);
 }

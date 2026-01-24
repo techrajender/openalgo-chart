@@ -7,6 +7,7 @@ import {
     getTradeBook,
     subscribeToMultiTicker
 } from '../services/openalgo';
+import { isMarketOpen } from '../utils/marketHours';
 
 /**
  * EVENT-DRIVEN Trading Data Hook
@@ -140,8 +141,16 @@ export const useTradingData = (isAuthenticated) => {
         fetchData('initial');
 
         // Backup polling every 10 seconds (safety net for missed updates)
+        // Only poll during market hours
         console.log('[useTradingData] Starting backup polling (10s interval)');
-        const intervalId = setInterval(() => fetchData('backup-poll'), 10000);
+        const intervalId = setInterval(() => {
+            // Check market hours before polling
+            if (isMarketOpen('NSE')) {
+                fetchData('backup-poll');
+            } else {
+                console.log('[useTradingData] Market closed, skipping backup poll');
+            }
+        }, 10000);
 
         return () => {
             console.log('[useTradingData] Stopping backup polling');

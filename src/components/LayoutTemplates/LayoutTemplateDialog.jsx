@@ -1,10 +1,11 @@
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
     X, Star, Trash2, Download, Upload, Plus, Grid, Clock,
-    BarChart2, TrendingUp, Layout as LayoutIcon, Save
+    BarChart2, TrendingUp, Layout as LayoutIcon, Save, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { useFocusTrap, useKeyboardNav, useListNavigation } from '../../hooks';
 import { layoutTemplateService } from '../../utils/layoutTemplateService';
+import PINConfirmation from '../PINConfirmation/PINConfirmation';
 import styles from './LayoutTemplateDialog.module.css';
 
 /**
@@ -189,6 +190,10 @@ const LayoutTemplateDialog = ({
     const [selectedId, setSelectedId] = useState(null);
     const [showSaveForm, setShowSaveForm] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [showPINConfirmation, setShowPINConfirmation] = useState(false);
+    const [templateToDelete, setTemplateToDelete] = useState(null);
+    const itemsPerPage = 5;
     const fileInputRef = useRef(null);
     const focusTrapRef = useFocusTrap(isOpen, { autoFocus: false });
 
@@ -199,9 +204,23 @@ const LayoutTemplateDialog = ({
             setTemplates(loaded);
             setSelectedId(loaded[0]?.id || null);
             setActiveIndex(0);
+            setCurrentPage(1);
             setShowSaveForm(false);
         }
     }, [isOpen]);
+
+    // Pagination calculations
+    const totalPages = Math.ceil(templates.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedTemplates = templates.slice(startIndex, endIndex);
+
+    // Reset to first page when templates change
+    useEffect(() => {
+        if (templates.length > 0 && currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [templates.length, currentPage, totalPages]);
 
     // Keyboard navigation
     useKeyboardNav({
@@ -210,21 +229,23 @@ const LayoutTemplateDialog = ({
     });
 
     useListNavigation({
-        enabled: isOpen && !showSaveForm && templates.length > 0,
-        itemCount: templates.length,
+        enabled: isOpen && !showSaveForm && paginatedTemplates.length > 0,
+        itemCount: paginatedTemplates.length,
         activeIndex,
         setActiveIndex,
         onSelect: (index) => {
-            setSelectedId(templates[index]?.id);
+            const globalIndex = startIndex + index;
+            setSelectedId(templates[globalIndex]?.id);
         },
     });
 
     // Sync selected with active index
     useEffect(() => {
-        if (templates[activeIndex]) {
-            setSelectedId(templates[activeIndex].id);
+        const globalIndex = startIndex + activeIndex;
+        if (templates[globalIndex]) {
+            setSelectedId(templates[globalIndex].id);
         }
-    }, [activeIndex, templates]);
+    }, [activeIndex, templates, startIndex]);
 
     const selectedTemplate = useMemo(() => {
         return templates.find(t => t.id === selectedId) || null;
@@ -255,18 +276,30 @@ const LayoutTemplateDialog = ({
         const template = templates.find(t => t.id === id);
         if (!template) return;
 
-        if (window.confirm(`Delete template "${template.name}"?`)) {
-            const result = layoutTemplateService.delete(id);
-            if (result.success) {
-                const updated = layoutTemplateService.getAllSorted();
-                setTemplates(updated);
-                setSelectedId(updated[0]?.id || null);
-                showToast?.('Template deleted', 'success');
-            } else {
-                showToast?.(result.error || 'Failed to delete template', 'error');
-            }
+        setTemplateToDelete(template);
+        setShowPINConfirmation(true);
+    }, [templates]);
+
+    const handlePINConfirm = useCallback((pin) => {
+        if (!templateToDelete) return;
+
+        const result = layoutTemplateService.delete(templateToDelete.id);
+        if (result.success) {
+            const updated = layoutTemplateService.getAllSorted();
+            setTemplates(updated);
+            setSelectedId(updated[0]?.id || null);
+            setShowPINConfirmation(false);
+            setTemplateToDelete(null);
+            showToast?.('Template deleted', 'success');
+        } else {
+            showToast?.(result.error || 'Failed to delete template', 'error');
         }
-    }, [templates, showToast]);
+    }, [templateToDelete, showToast]);
+
+    const handlePINClose = useCallback(() => {
+        setShowPINConfirmation(false);
+        setTemplateToDelete(null);
+    }, []);
 
     const handleToggleFavorite = useCallback((id) => {
         const result = layoutTemplateService.toggleFavorite(id);
@@ -357,24 +390,54 @@ const LayoutTemplateDialog = ({
                                     <p>No templates saved yet</p>
                                 </div>
                             ) : (
-                                templates.map((template, index) => (
-                                    <button
-                                        key={template.id}
-                                        onClick={() => {
-                                            setSelectedId(template.id);
-                                            setActiveIndex(index);
-                                        }}
-                                        className={`${styles.templateItem} ${selectedId === template.id ? styles.templateItemActive : ''}`}
-                                    >
-                                        {template.isFavorite && (
-                                            <Star size={14} className={styles.starIcon} fill="currentColor" />
-                                        )}
-                                        <span className={styles.templateName}>{template.name}</span>
-                                        <span className={styles.templateLayout}>{template.layout}</span>
-                                    </button>
-                                ))
+                                <>
+                                    {paginatedTemplates.map((template, localIndex) => {
+                                        const globalIndex = startIndex + localIndex;
+                                        return (
+                                            <button
+                                                key={template.id}
+                                                onClick={() => {
+                                                    setSelectedId(template.id);
+                                                    setActiveIndex(localIndex);
+                                                }}
+                                                className={`${styles.templateItem} ${selectedId === template.id ? styles.templateItemActive : ''}`}
+                                            >
+                                                {template.isFavorite && (
+                                                    <Star size={14} className={styles.starIcon} fill="currentColor" />
+                                                )}
+                                                <span className={styles.templateName}>{template.name}</span>
+                                                <span className={styles.templateLayout}>{template.layout}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </>
                             )}
                         </div>
+
+                        {/* Pagination Controls */}
+                        {templates.length > itemsPerPage && (
+                            <div className={styles.pagination}>
+                                <button
+                                    className={styles.paginationBtn}
+                                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                                    disabled={currentPage === 1}
+                                    title="Previous page"
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+                                <span className={styles.paginationInfo}>
+                                    {startIndex + 1}-{Math.min(endIndex, templates.length)} of {templates.length}
+                                </span>
+                                <button
+                                    className={styles.paginationBtn}
+                                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                                    disabled={currentPage === totalPages}
+                                    title="Next page"
+                                >
+                                    <ChevronRight size={16} />
+                                </button>
+                            </div>
+                        )}
 
                         <div className={styles.sidebarActions}>
                             <button
@@ -444,6 +507,16 @@ const LayoutTemplateDialog = ({
                     style={{ display: 'none' }}
                 />
             </div>
+
+            {/* PIN Confirmation Dialog */}
+            <PINConfirmation
+                isOpen={showPINConfirmation}
+                onClose={handlePINClose}
+                onConfirm={handlePINConfirm}
+                title="Confirm Template Deletion"
+                message="Enter the PIN to confirm deletion of template"
+                itemName={templateToDelete?.name}
+            />
         </div>
     );
 };

@@ -251,7 +251,42 @@ class SharedWebSocketManager {
 
         this._ws.onerror = (err) => {
             console.error('[SharedWS] Error:', err);
+            setConnectionStatus(ConnectionState.DISCONNECTED);
         };
+    }
+
+    /**
+     * Force reconnect the WebSocket connection
+     * Public method to manually trigger reconnection
+     */
+    reconnect() {
+        // Clear any pending reconnect timer
+        if (this._reconnectTimer) {
+            clearTimeout(this._reconnectTimer);
+            this._reconnectTimer = null;
+        }
+
+        // Close existing connection if any
+        if (this._ws) {
+            try {
+                this._ws.close();
+            } catch (e) {
+                // Ignore errors during close
+            }
+            this._ws = null;
+        }
+
+        // Remove from registry
+        if (this._wsWrapper) {
+            activeWebSockets.delete(this._wsWrapper);
+            this._wsWrapper = null;
+        }
+
+        // Reset authentication state
+        this._authenticated = false;
+
+        // Force reconnection
+        this._ensureConnected();
     }
 
     _resubscribeAll() {

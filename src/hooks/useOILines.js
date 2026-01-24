@@ -7,7 +7,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { getOptionChain } from '../services/optionChain';
 import { analyzeOptionChain } from '../utils/optionAnalysis';
-import { isMarketOpen } from '../services/marketService';
+import { isMarketOpen } from '../utils/marketHours';
 
 // Refresh interval: 5 minutes
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
@@ -185,7 +185,7 @@ export function useOILines(symbol, exchange, enabled = true) {
                 }
 
                 // Only refresh during market hours
-                const marketOpen = await isMarketOpen('NSE');
+                const marketOpen = isMarketOpen(exchange || 'NSE');
                 if (marketOpen && isMountedRef.current) {
                     console.log('[useOILines] Auto-refreshing OI data');
                     isFetchingRef.current = true;

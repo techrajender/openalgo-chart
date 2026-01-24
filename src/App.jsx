@@ -30,6 +30,7 @@ const ShortcutsDialog = lazy(() => import('./components/ShortcutsDialog/Shortcut
 const OptionChainPicker = lazy(() => import('./components/OptionChainPicker').then(m => ({ default: m.OptionChainPicker })));
 const OptionChainModal = lazy(() => import('./components/OptionChainModal'));
 import { initTimeService, destroyTimeService } from './services/timeService';
+import { prefetchMarketTimings } from './utils/marketHours';
 import logger from './utils/logger';
 import { useIsMobile, useCommandPalette, useGlobalShortcuts } from './hooks';
 import { useLocalStorage } from './hooks/useLocalStorage';
@@ -60,6 +61,9 @@ import OrderEntryModal from './components/OrderEntryModal/OrderEntryModal';
 import ObjectTreePanel from './components/ObjectTree/ObjectTreePanel';
 import MarketScreenerPanel from './components/MarketScreener/MarketScreenerPanel';
 import CompareOptionsDialog from './components/Chart/CompareOptionsDialog';
+import ExchangeStatusPanel from './components/ExchangeStatus/ExchangeStatusPanel';
+import HolidaysPanel from './components/Holidays/HolidaysPanel';
+import ConnectionStatusPanel from './components/ConnectionStatus/ConnectionStatusPanel';
 
 // Lazy load additional heavy components
 const SectorHeatmapModal = lazy(() => import('./components/SectorHeatmap').then(m => ({ default: m.SectorHeatmapModal })));
@@ -890,6 +894,9 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
   // Cleanup on unmount to prevent memory leak from orphaned interval
   useEffect(() => {
     initTimeService();
+
+    // Prefetch market timings on app startup
+    prefetchMarketTimings();
 
     // Add beforeunload handler for page refresh/close scenarios (CRITICAL FIX ML-1)
     const handleBeforeUnload = () => {
@@ -2039,6 +2046,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             }}
             onOptionsClick={() => setIsOptionChainOpen(true)}
             onHeatmapClick={() => setIsSectorHeatmapOpen(true)}
+            onOpenConnectionStatus={() => setActiveRightPanel('connectionStatus')}
           />
         }
         leftToolbar={
@@ -2305,6 +2313,12 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
               initialPrice={tradingPanelConfig.price}
               initialOrderType={tradingPanelConfig.orderType}
             />
+          ) : activeRightPanel === 'exchangeStatus' ? (
+            <ExchangeStatusPanel />
+          ) : activeRightPanel === 'holidays' ? (
+            <HolidaysPanel />
+          ) : activeRightPanel === 'connectionStatus' ? (
+            <ConnectionStatusPanel />
           ) : null
         }
         rightToolbar={
@@ -2312,6 +2326,10 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             activePanel={activeRightPanel}
             onPanelChange={handleRightPanelToggle}
             badges={{ alerts: unreadAlertCount }}
+            onOptionsClick={() => setIsOptionChainOpen(true)}
+            onHeatmapClick={() => setIsSectorHeatmapOpen(true)}
+            onStraddleClick={() => setIsStraddlePickerOpen(true)}
+            strategyConfig={activeChart?.strategyConfig}
           />
         }
         chart={

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getDepth } from '../../services/openalgo';
 import { X, RefreshCw, Layers } from 'lucide-react';
+import { isMarketOpen } from '../../utils/marketHours';
 import styles from './DepthOfMarket.module.css';
 
 /**
@@ -18,6 +19,12 @@ const DepthOfMarket = ({ symbol, exchange = 'NSE', isOpen, onClose }) => {
     // Fetch depth data
     const fetchDepth = useCallback(async () => {
         if (!symbol || isPaused) return;
+        
+        // Don't fetch if market is closed
+        if (!isMarketOpen(exchange)) {
+            console.log('[DepthOfMarket] Market closed, skipping fetch');
+            return;
+        }
 
         // Abort previous request if still pending
         if (abortControllerRef.current) {
@@ -46,8 +53,12 @@ const DepthOfMarket = ({ symbol, exchange = 'NSE', isOpen, onClose }) => {
         setIsLoading(true);
         fetchDepth().finally(() => setIsLoading(false));
 
-        // Poll every 500ms for real-time updates
-        intervalRef.current = setInterval(fetchDepth, 500);
+        // Poll every 500ms for real-time updates (only during market hours)
+        intervalRef.current = setInterval(() => {
+            if (isMarketOpen(exchange)) {
+                fetchDepth();
+            }
+        }, 500);
 
         return () => {
             if (intervalRef.current) {
@@ -57,7 +68,7 @@ const DepthOfMarket = ({ symbol, exchange = 'NSE', isOpen, onClose }) => {
                 abortControllerRef.current.abort();
             }
         };
-    }, [isOpen, symbol, fetchDepth]);
+    }, [isOpen, symbol, exchange, fetchDepth]);
 
     // Format number with commas
     const formatNumber = (num) => {

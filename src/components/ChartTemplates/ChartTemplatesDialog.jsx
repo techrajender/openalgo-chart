@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import styles from './ChartTemplatesDialog.module.css';
 import { chartTemplateManager } from '../../utils/ChartTemplateManager';
+import PINConfirmation from '../PINConfirmation/PINConfirmation';
 import {
     Save,
     Trash2,
@@ -13,7 +14,8 @@ import {
     X,
     LayoutTemplate,
     Clock,
-    ChevronRight
+    ChevronRight,
+    ChevronLeft
 } from 'lucide-react';
 
 /**
@@ -32,12 +34,17 @@ const ChartTemplatesDialog = ({
     const [editingId, setEditingId] = useState(null);
     const [editName, setEditName] = useState('');
     const [confirmDelete, setConfirmDelete] = useState(null);
+    const [showPINConfirmation, setShowPINConfirmation] = useState(false);
+    const [templateToDelete, setTemplateToDelete] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 5;
     const fileInputRef = useRef(null);
 
     // Load templates on mount and listen for changes
     useEffect(() => {
         if (isOpen) {
             setTemplates(chartTemplateManager.getAllTemplates());
+            setCurrentPage(1);
         }
 
         const unsubscribe = chartTemplateManager.subscribe((newTemplates) => {
@@ -46,6 +53,19 @@ const ChartTemplatesDialog = ({
 
         return unsubscribe;
     }, [isOpen]);
+
+    // Pagination calculations
+    const totalPages = Math.ceil(templates.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedTemplates = templates.slice(startIndex, endIndex);
+
+    // Reset to first page when templates change
+    useEffect(() => {
+        if (templates.length > 0 && currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+    }, [templates.length, currentPage, totalPages]);
 
     // Save current chart as template
     const handleSave = useCallback(() => {
@@ -62,10 +82,28 @@ const ChartTemplatesDialog = ({
         onClose?.();
     }, [onLoadTemplate, onClose]);
 
-    // Delete a template
+    // Delete a template - show PIN confirmation
     const handleDelete = useCallback((id) => {
-        chartTemplateManager.deleteTemplate(id);
+        const template = templates.find(t => t.id === id);
+        if (!template) return;
+
+        setTemplateToDelete(template);
         setConfirmDelete(null);
+        setShowPINConfirmation(true);
+    }, [templates]);
+
+    // Handle PIN confirmation
+    const handlePINConfirm = useCallback((pin) => {
+        if (!templateToDelete) return;
+
+        chartTemplateManager.deleteTemplate(templateToDelete.id);
+        setShowPINConfirmation(false);
+        setTemplateToDelete(null);
+    }, [templateToDelete]);
+
+    const handlePINClose = useCallback(() => {
+        setShowPINConfirmation(false);
+        setTemplateToDelete(null);
     }, []);
 
     // Set as default
@@ -249,106 +287,143 @@ const ChartTemplatesDialog = ({
                             <span>Save your current chart configuration to use it later</span>
                         </div>
                     ) : (
-                        templates.map((template) => (
-                            <div
-                                key={template.id}
-                                className={`${styles.templateItem} ${template.isDefault ? styles.defaultTemplate : ''}`}
-                            >
-                                {confirmDelete === template.id ? (
-                                    <div className={styles.confirmDelete}>
-                                        <span>Delete "{template.name}"?</span>
-                                        <button
-                                            className={styles.confirmYes}
-                                            onClick={() => handleDelete(template.id)}
-                                        >
-                                            Delete
-                                        </button>
-                                        <button
-                                            className={styles.confirmNo}
-                                            onClick={() => setConfirmDelete(null)}
-                                        >
-                                            Cancel
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <div className={styles.templateInfo}>
-                                            {editingId === template.id ? (
-                                                <input
-                                                    type="text"
-                                                    className={styles.renameInput}
-                                                    value={editName}
-                                                    onChange={(e) => setEditName(e.target.value)}
-                                                    onKeyDown={handleRenameKeyDown}
-                                                    onBlur={confirmRename}
-                                                    autoFocus
-                                                />
-                                            ) : (
-                                                <>
-                                                    <div className={styles.templateName}>
-                                                        {template.isDefault && (
-                                                            <Star size={14} className={styles.defaultStar} />
-                                                        )}
-                                                        {template.name}
-                                                    </div>
-                                                    <div className={styles.templateMeta}>
-                                                        <span className={styles.chartType}>
-                                                            {template.chartType}
-                                                        </span>
-                                                        <span className={styles.separator}>•</span>
-                                                        <span className={styles.indicators}>
-                                                            {getIndicatorSummary(template.indicators)}
-                                                        </span>
-                                                        <span className={styles.separator}>•</span>
-                                                        <span className={styles.date}>
-                                                            <Clock size={10} />
-                                                            {formatDate(template.updatedAt || template.createdAt)}
-                                                        </span>
-                                                    </div>
-                                                </>
-                                            )}
-                                        </div>
-                                        <div className={styles.templateActions}>
+                        <>
+                            {paginatedTemplates.map((template) => (
+                                <div
+                                    key={template.id}
+                                    className={`${styles.templateItem} ${template.isDefault ? styles.defaultTemplate : ''}`}
+                                >
+                                    {confirmDelete === template.id ? (
+                                        <div className={styles.confirmDelete}>
+                                            <span>Delete "{template.name}"?</span>
                                             <button
-                                                className={styles.actionBtn}
-                                                onClick={() => handleSetDefault(template.id)}
-                                                title={template.isDefault ? 'Remove default' : 'Set as default'}
+                                                className={styles.confirmYes}
+                                                onClick={() => handleDelete(template.id)}
                                             >
-                                                {template.isDefault ? (
-                                                    <StarOff size={14} />
+                                                Delete
+                                            </button>
+                                            <button
+                                                className={styles.confirmNo}
+                                                onClick={() => setConfirmDelete(null)}
+                                            >
+                                                Cancel
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className={styles.templateInfo}>
+                                                {editingId === template.id ? (
+                                                    <input
+                                                        type="text"
+                                                        className={styles.renameInput}
+                                                        value={editName}
+                                                        onChange={(e) => setEditName(e.target.value)}
+                                                        onKeyDown={handleRenameKeyDown}
+                                                        onBlur={confirmRename}
+                                                        autoFocus
+                                                    />
                                                 ) : (
-                                                    <Star size={14} />
+                                                    <>
+                                                        <div className={styles.templateName}>
+                                                            {template.isDefault && (
+                                                                <Star size={14} className={styles.defaultStar} />
+                                                            )}
+                                                            {template.name}
+                                                        </div>
+                                                        <div className={styles.templateMeta}>
+                                                            <span className={styles.chartType}>
+                                                                {template.chartType}
+                                                            </span>
+                                                            <span className={styles.separator}>•</span>
+                                                            <span className={styles.indicators}>
+                                                                {getIndicatorSummary(template.indicators)}
+                                                            </span>
+                                                            <span className={styles.separator}>•</span>
+                                                            <span className={styles.date}>
+                                                                <Clock size={10} />
+                                                                {formatDate(template.updatedAt || template.createdAt)}
+                                                            </span>
+                                                        </div>
+                                                    </>
                                                 )}
-                                            </button>
-                                            <button
-                                                className={styles.actionBtn}
-                                                onClick={() => startRename(template)}
-                                                title="Rename"
-                                            >
-                                                <Edit2 size={14} />
-                                            </button>
-                                            <button
-                                                className={`${styles.actionBtn} ${styles.deleteBtn}`}
-                                                onClick={() => setConfirmDelete(template.id)}
-                                                title="Delete"
-                                            >
-                                                <Trash2 size={14} />
-                                            </button>
-                                            <button
-                                                className={styles.loadBtn}
-                                                onClick={() => handleLoad(template)}
-                                            >
-                                                Load
-                                                <ChevronRight size={14} />
-                                            </button>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        ))
+                                            </div>
+                                            <div className={styles.templateActions}>
+                                                <button
+                                                    className={styles.actionBtn}
+                                                    onClick={() => handleSetDefault(template.id)}
+                                                    title={template.isDefault ? 'Remove default' : 'Set as default'}
+                                                >
+                                                    {template.isDefault ? (
+                                                        <StarOff size={14} />
+                                                    ) : (
+                                                        <Star size={14} />
+                                                    )}
+                                                </button>
+                                                <button
+                                                    className={styles.actionBtn}
+                                                    onClick={() => startRename(template)}
+                                                    title="Rename"
+                                                >
+                                                    <Edit2 size={14} />
+                                                </button>
+                                                <button
+                                                    className={`${styles.actionBtn} ${styles.deleteBtn}`}
+                                                    onClick={() => setConfirmDelete(template.id)}
+                                                    title="Delete"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                                <button
+                                                    className={styles.loadBtn}
+                                                    onClick={() => handleLoad(template)}
+                                                >
+                                                    Load
+                                                    <ChevronRight size={14} />
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            ))}
+                        </>
                     )}
                 </div>
+
+                {/* Pagination Controls */}
+                {templates.length > itemsPerPage && (
+                    <div className={styles.pagination}>
+                        <button
+                            className={styles.paginationBtn}
+                            onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                            disabled={currentPage === 1}
+                            title="Previous page"
+                        >
+                            <ChevronLeft size={16} />
+                        </button>
+                        <span className={styles.paginationInfo}>
+                            {startIndex + 1}-{Math.min(endIndex, templates.length)} of {templates.length}
+                        </span>
+                        <button
+                            className={styles.paginationBtn}
+                            onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                            disabled={currentPage === totalPages}
+                            title="Next page"
+                        >
+                            <ChevronRight size={16} />
+                        </button>
+                    </div>
+                )}
             </div>
+
+            {/* PIN Confirmation Dialog */}
+            <PINConfirmation
+                isOpen={showPINConfirmation}
+                onClose={handlePINClose}
+                onConfirm={handlePINConfirm}
+                title="Confirm Template Deletion"
+                message="Enter the PIN to confirm deletion of template"
+                itemName={templateToDelete?.name}
+            />
         </div>
     );
 };

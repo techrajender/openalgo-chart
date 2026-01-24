@@ -1,0 +1,187 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background-color: var(--tv-color-pane-background, #131722);
+    color: var(--tv-color-text-primary, #d1d4dc);
+    overflow: hidden;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--tv-color-border, #2A2E39);
+    background-color: var(--tv-color-toolbar-background, #1e1e1e);
+}
+
+.title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.headerActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dateBtn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    font-size: 11px;
+    border: 1px solid var(--tv-color-border, #2A2E39);
+    background: var(--tv-color-pane-background, #131722);
+    color: var(--tv-color-text-secondary, #868993);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.dateBtn:hover {
+    background-color: var(--tv-color-hover-background, #2A2E39);
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.dateInput {
+    padding: 4px 8px;
+    font-size: 11px;
+    border: 1px solid var(--tv-color-border, #2A2E39);
+    background: var(--tv-color-pane-background, #131722);
+    color: var(--tv-color-text-primary, #d1d4dc);
+    border-radius: 4px;
+    cursor: pointer;
+    max-width: 120px;
+}
+
+.dateInput::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+}
+
+[data-theme="dark"] .dateInput::-webkit-calendar-picker-indicator {
+    filter: invert(0.6);
+}
+
+[data-theme="light"] .dateInput::-webkit-calendar-picker-indicator {
+    filter: invert(0.3);
+}
+
+.refreshBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--tv-color-text-secondary, #868993);
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+}
+
+.refreshBtn:hover {
+    background-color: var(--tv-color-hover-background, #2A2E39);
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.refreshBtn.refreshing {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.lastUpdated {
+    padding: 8px 16px;
+    font-size: 11px;
+    color: var(--tv-color-text-secondary, #868993);
+    border-bottom: 1px solid var(--tv-color-border, #2A2E39);
+    background-color: var(--tv-color-pane-background, #131722);
+}
+
+.list {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    outline: none;
+    padding: 8px 0;
+    margin: 0 8px;
+    min-height: 0;
+}
+
+
+.currentTimeSection {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--tv-color-border, #2A2E39);
+    background-color: var(--tv-color-toolbar-background, #1e1e1e);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.currentTimeLabel {
+    font-size: 12px;
+    color: var(--tv-color-text-secondary, #868993);
+    font-weight: 500;
+}
+
+.currentTimeValue {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--tv-color-text-primary, #d1d4dc);
+    font-family: 'Courier New', monospace;
+    letter-spacing: 0.5px;
+}
+
+
+.empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--tv-color-text-secondary, #868993);
+}
+
+.empty p {
+    margin: 8px 0;
+    font-size: 14px;
+}
+
+.emptySubtext {
+    font-size: 12px;
+    color: var(--tv-color-text-tertiary, #5d606b);
+}
+
+/* Scrollbar styling */
+.list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.list::-webkit-scrollbar-track {
+    background: var(--tv-color-pane-background, #131722);
+}
+
+.list::-webkit-scrollbar-thumb {
+    background: var(--tv-color-border, #2A2E39);
+    border-radius: 3px;
+}
+
+.list::-webkit-scrollbar-thumb:hover {
+    background: var(--tv-color-text-tertiary, #5d606b);
+}

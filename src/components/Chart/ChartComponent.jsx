@@ -71,6 +71,7 @@ import { saveAlertsForSymbol, loadAlertsForSymbol } from '../../services/alertSe
 import { usePaneMenu } from './hooks/usePaneMenu';
 import { useOrders } from '../../context/OrderContext';
 import { useUser } from '../../context/UserContext';
+import { isMarketOpen, prefetchMarketTimings, getExchangeEndTime } from '../../utils/marketHours';
 
 const ChartComponent = forwardRef(({
     data: initialData = [],
@@ -78,7 +79,7 @@ const ChartComponent = forwardRef(({
     exchange = 'NSE',
     interval,
     chartType,
-    indicators,
+    indicators = [],
     activeTool,
     onToolUsed,
     isLogScale,
@@ -385,6 +386,10 @@ const ChartComponent = forwardRef(({
     const hasMoreHistoricalDataRef = useRef(true);
     const oldestLoadedTimeRef = useRef(null);
     const abortControllerRef = useRef(null);
+
+    // Market hours tracking
+    const marketStatusRef = useRef({ isOpen: false, lastCheck: 0 });
+    const marketCheckIntervalRef = useRef(null);
 
     // Flag to prevent operations on disposed chart (fixes "Object is disposed" error)
     const isDisposedRef = useRef(false);
@@ -1184,7 +1189,8 @@ const ChartComponent = forwardRef(({
         const handleKeyDown = (e) => {
             if ((e.key === 'Alt' || e.altKey) && !isAltPressedRef.current) {
                 isAltPressedRef.current = true;
-                const riskCalcInd = indicators?.find(i => i.type === 'riskCalculator' && i.visible);
+                const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+                const riskCalcInd = indicatorsArray.find(i => i.type === 'riskCalculator' && i.visible);
                 if (riskCalcInd && chartContainerRef.current) {
                     chartContainerRef.current.style.cursor = 'crosshair';
                 }
@@ -1216,7 +1222,8 @@ const ChartComponent = forwardRef(({
         const handleAltClick = (event) => {
             if (!isAltPressedRef.current) return;
 
-            const riskCalcInd = indicators?.find(i => i.type === 'riskCalculator' && i.visible);
+            const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+            const riskCalcInd = indicatorsArray.find(i => i.type === 'riskCalculator' && i.visible);
             if (!riskCalcInd) return;
 
             event.preventDefault();
@@ -2307,6 +2314,126 @@ const ChartComponent = forwardRef(({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [chartType, symbol, exchange, strategyConfig?.displayName]);
 
+    // Prefetch market timings on mount
+    useEffect(() => {
+        prefetchMarketTimings();
+    }, []);
+
+    // Market hours monitoring - check frequently to catch end time
+    useEffect(() => {
+        let lastCheckedDate = new Date().toISOString().split('T')[0];
+        let endTimeCheckTimeout = null;
+        
+        const checkMarketHours = () => {
+            const currentExchange = exchangeRef.current || 'NSE';
+            const today = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            
+            // Refresh market timings if date changed
+            if (today !== lastCheckedDate) {
+                logger.debug('[MarketHours] Date changed, refreshing market timings');
+                prefetchMarketTimings();
+                lastCheckedDate = today;
+            }
+            
+            const marketOpen = isMarketOpen(currentExchange);
+            const previousStatus = marketStatusRef.current.isOpen;
+            const endTime = getExchangeEndTime(currentExchange);
+            const currentTime = now.getTime();
+
+            marketStatusRef.current = {
+                isOpen: marketOpen,
+                lastCheck: currentTime
+            };
+
+            // Check if we've passed the end time (even if market was open before)
+            const hasPassedEndTime = endTime !== null && currentTime > endTime;
+            
+            // If market status changed OR we've passed end time, update timer and WebSocket
+            if (previousStatus !== marketOpen || hasPassedEndTime) {
+                const shouldClose = !marketOpen || hasPassedEndTime;
+                
+                if (shouldClose) {
+                    logger.debug('[MarketHours] Market closed or end time reached, closing connections');
+                } else {
+                    logger.debug('[MarketHours] Market status changed:', marketOpen ? 'OPEN' : 'CLOSED');
+                }
+
+                if (priceScaleTimerRef.current) {
+                    // Stop timer when market closes or end time is reached
+                    if (shouldClose) {
+                        priceScaleTimerRef.current.setVisible(false);
+                    } else {
+                        // Market opened - ensure timer is running if it should be visible
+                        if (isTimerVisible && !priceScaleTimerRef.current.isVisible()) {
+                            priceScaleTimerRef.current.setVisible(true);
+                        }
+                    }
+                }
+
+                if (shouldClose) {
+                    // Market closed or end time reached - close WebSocket connections immediately
+                    if (wsRef.current) {
+                        logger.debug('[MarketHours] Closing WebSocket - market closed or end time reached');
+                        wsRef.current.close();
+                        wsRef.current = null;
+                    }
+
+                    // Close strategy WebSockets when market closes or end time reached
+                    Object.values(strategyWsRefs.current).forEach(ws => {
+                        if (ws?.close) ws.close();
+                    });
+                    strategyWsRefs.current = {};
+                } else {
+                    // Market opened - WebSocket will reconnect on next symbol/interval change
+                    logger.debug('[MarketHours] Market opened - WebSocket will reconnect on next data load');
+                }
+            }
+
+            // Schedule next check based on proximity to end time
+            if (endTime !== null && currentTime < endTime) {
+                // Calculate time until end time
+                const timeUntilEnd = endTime - currentTime;
+                
+                // If less than 1 minute until end, check every 5 seconds
+                // If less than 5 minutes, check every 30 seconds
+                // Otherwise check every minute
+                let nextCheckInterval = 60000; // Default: 1 minute
+                
+                if (timeUntilEnd < 60000) {
+                    nextCheckInterval = 5000; // 5 seconds when close to end
+                } else if (timeUntilEnd < 300000) {
+                    nextCheckInterval = 30000; // 30 seconds when within 5 minutes
+                }
+                
+                // Schedule next check
+                if (endTimeCheckTimeout) clearTimeout(endTimeCheckTimeout);
+                endTimeCheckTimeout = setTimeout(checkMarketHours, nextCheckInterval);
+            } else {
+                // Past end time or no end time available, check every minute
+                if (endTimeCheckTimeout) clearTimeout(endTimeCheckTimeout);
+                endTimeCheckTimeout = setTimeout(checkMarketHours, 60000);
+            }
+        };
+
+        // Check immediately
+        checkMarketHours();
+
+        // Also set up interval as fallback (every minute)
+        marketCheckIntervalRef.current = setInterval(checkMarketHours, 60000);
+
+        return () => {
+            if (marketCheckIntervalRef.current) {
+                clearInterval(marketCheckIntervalRef.current);
+                marketCheckIntervalRef.current = null;
+            }
+            if (endTimeCheckTimeout) {
+                clearTimeout(endTimeCheckTimeout);
+                endTimeCheckTimeout = null;
+            }
+        };
+    }, [exchange, isTimerVisible]); // Depend on exchange and isTimerVisible
+
     // Load data when symbol/interval changes
     useEffect(() => {
         if (!chartRef.current) return;
@@ -2396,12 +2523,21 @@ const ChartComponent = forwardRef(({
                     // This allows indicators to be added without delay
                     chartReadyRef.current = true;
 
-                    // Initialize the candle countdown timer
+                    // Initialize the candle countdown timer (only if market is open)
+                    const timerExchange = exchangeRef.current || 'NSE';
+                    const timerMarketOpen = isMarketOpen(timerExchange);
+                    
                     if (!priceScaleTimerRef.current && mainSeriesRef.current && Number.isFinite(intervalSeconds) && intervalSeconds > 0) {
                         initializePriceScaleTimer(mainSeriesRef.current, intervalSeconds);
+                        // Set timer visibility based on market hours
+                        if (priceScaleTimerRef.current) {
+                            priceScaleTimerRef.current.setVisible(timerMarketOpen && isTimerVisible);
+                        }
                     } else if (priceScaleTimerRef.current && Number.isFinite(intervalSeconds) && intervalSeconds > 0) {
                         // Update timer timeframe if interval changed
                         priceScaleTimerRef.current.applyOptions({ timeframeSeconds: intervalSeconds });
+                        // Update visibility based on market hours
+                        priceScaleTimerRef.current.setVisible(timerMarketOpen && isTimerVisible);
                     }
 
                     if (indicatorFrame) cancelAnimationFrame(indicatorFrame);
@@ -2422,7 +2558,15 @@ const ChartComponent = forwardRef(({
                         }
                     }, 50);
 
-                    // Set up WebSocket subscriptions based on mode
+                    // Set up WebSocket subscriptions based on mode (only if market is open)
+                    const wsExchange = exchangeRef.current || 'NSE';
+                    const wsMarketOpen = isMarketOpen(wsExchange);
+                    
+                    if (!wsMarketOpen) {
+                        logger.debug('[MarketHours] Market is closed, skipping WebSocket connection');
+                        return;
+                    }
+
                     if (strategyConfig && strategyConfig.legs?.length >= 2) {
                         // Strategy mode: subscribe to all legs
                         const strategyExchange = strategyConfig.exchange || 'NFO';
@@ -2914,7 +3058,8 @@ const ChartComponent = forwardRef(({
 
     // Callback for when user drags risk calculator price lines
     const handleRiskCalculatorDrag = useCallback((lineType, newPrice) => {
-        const riskCalcInd = indicators.find(i => i.type === 'riskCalculator');
+        const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+        const riskCalcInd = indicatorsArray.find(i => i.type === 'riskCalculator');
         if (!riskCalcInd) return;
 
         // ALWAYS preserve the current targetPrice to prevent recalculation
@@ -2938,8 +3083,9 @@ const ChartComponent = forwardRef(({
 
     const updateIndicators = useCallback((data, indicatorsArray) => {
         console.log('[DEBUG] updateIndicators CALLED');
-        console.log('[DEBUG] Indicators param:', indicatorsArray?.length, 'indicators');
-        console.log('[DEBUG] Indicator IDs param:', indicatorsArray?.map(i => i.id));
+        const safeIndicatorsArray = Array.isArray(indicatorsArray) ? indicatorsArray : [];
+        console.log('[DEBUG] Indicators param:', safeIndicatorsArray.length, 'indicators');
+        console.log('[DEBUG] Indicator IDs param:', safeIndicatorsArray.map(i => i.id));
 
         if (!chartRef.current) return;
 
@@ -2949,8 +3095,8 @@ const ChartComponent = forwardRef(({
         // Collect all markers from all indicators to set them together at the end
         const allMarkers = [];
 
-        if (Array.isArray(indicatorsArray)) {
-            indicatorsArray.forEach(ind => {
+        if (Array.isArray(safeIndicatorsArray)) {
+            safeIndicatorsArray.forEach(ind => {
                 const { id, type, visible } = ind;
                 if (!id) return;
                 validIds.add(id);
@@ -2999,7 +3145,7 @@ const ChartComponent = forwardRef(({
         console.log('[DEBUG] validIds constructed with', validIds.size, 'IDs:', Array.from(validIds));
 
         // ========== FIRST RED CANDLE INDICATOR (5-min only) ==========
-        const firstCandleInd = indicatorsArray?.find(ind => ind.type === 'firstCandle');
+        const firstCandleInd = safeIndicatorsArray.find(ind => ind.type === 'firstCandle');
         const is5MinChart = intervalRef.current === '5' || intervalRef.current === '5m';
         const firstCandleEnabled = firstCandleInd?.visible !== false && is5MinChart;
 
@@ -3081,7 +3227,7 @@ const ChartComponent = forwardRef(({
         }
 
         // ========== RANGE BREAKOUT INDICATOR ==========
-        const rangeBreakoutInd = indicatorsArray?.find(ind => ind.type === 'rangeBreakout');
+        const rangeBreakoutInd = safeIndicatorsArray.find(ind => ind.type === 'rangeBreakout');
         const rangeBreakoutEnabled = rangeBreakoutInd?.visible !== false;
 
         if (rangeBreakoutEnabled && rangeBreakoutInd && data && data.length > 0) {
@@ -3168,7 +3314,7 @@ const ChartComponent = forwardRef(({
         }
 
         // ==================== RISK CALCULATOR INDICATOR ====================
-        const riskCalculatorInd = indicatorsArray?.find(ind => ind.type === 'riskCalculator');
+        const riskCalculatorInd = safeIndicatorsArray.find(ind => ind.type === 'riskCalculator');
         const riskCalculatorEnabled = riskCalculatorInd?.visible !== false;
 
         if (riskCalculatorEnabled && riskCalculatorInd && mainSeriesRef.current) {
@@ -3234,7 +3380,7 @@ const ChartComponent = forwardRef(({
         }
 
         // ==================== PRICE ACTION RANGE (PAR) INDICATOR ====================
-        const parIndicator = indicatorsArray?.find(i => i.type === 'priceActionRange');
+        const parIndicator = safeIndicatorsArray.find(i => i.type === 'priceActionRange');
         const parEnabled = parIndicator && parIndicator.visible !== false;
 
         if (parEnabled && chartRef.current && data.length > 0) {
@@ -3498,8 +3644,9 @@ const ChartComponent = forwardRef(({
 
     // Separate effect for indicators to prevent data reload
     useEffect(() => {
-        console.log('[DEBUG] Indicators effect TRIGGERED. Count:', indicators?.length);
-        console.log('[DEBUG] Indicator IDs:', indicators?.map(i => i.id));
+        const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+        console.log('[DEBUG] Indicators effect TRIGGERED. Count:', indicatorsArray.length);
+        console.log('[DEBUG] Indicator IDs:', indicatorsArray.map(i => i.id));
 
         if (dataRef.current.length > 0) {
             // Update indicators with current data
@@ -4518,7 +4665,8 @@ const ChartComponent = forwardRef(({
 
     // Create stable hash of TPO settings for dependency tracking
     const tpoSettingsHash = useMemo(() => {
-        const tpoIndicators = (indicators || []).filter(ind => ind.type === 'tpo');
+        const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+        const tpoIndicators = indicatorsArray.filter(ind => ind.type === 'tpo');
         if (tpoIndicators.length === 0) return null;
 
         const tpoId = tpoIndicators[0].id;
@@ -4537,7 +4685,8 @@ const ChartComponent = forwardRef(({
     useEffect(() => {
         if (!chartRef.current || !mainSeriesRef.current || !dataRef.current) return;
 
-        const tpoIndicators = (indicators || []).filter(ind => ind.type === 'tpo');
+        const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+        const tpoIndicators = indicatorsArray.filter(ind => ind.type === 'tpo');
 
         // ALWAYS remove old TPO primitive first (fixes visibility toggle issue)
         if (tpoProfileRef.current && mainSeriesRef.current) {
@@ -4836,7 +4985,8 @@ const ChartComponent = forwardRef(({
                             console.log('[TPO] Settings dialog onSave called:', { indicatorSettingsOpen, newSettings, hasCallback: !!onIndicatorSettings });
 
                             // Store TPO settings locally (workaround for broken parent callback)
-                            const activeInd = indicators?.find(i => i.id === indicatorSettingsOpen);
+                            const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+                            const activeInd = indicatorsArray.find(i => i.id === indicatorSettingsOpen);
                             if (activeInd?.type === 'tpo') {
                                 setTpoLocalSettings(prev => ({
                                     ...prev,
@@ -5031,9 +5181,10 @@ const ChartComponent = forwardRef(({
                 }}
                 onRemoveIndicator={() => {
                     // Remove ALL indicators (since menu says "Remove X indicators")
-                    if (indicators?.length > 0 && onIndicatorRemove) {
+                    const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+                    if (indicatorsArray.length > 0 && onIndicatorRemove) {
                         // Remove each indicator
-                        indicators.forEach(indicator => {
+                        indicatorsArray.forEach(indicator => {
                             onIndicatorRemove(indicator.id);
                         });
                     }
@@ -5048,7 +5199,8 @@ const ChartComponent = forwardRef(({
 
             {/* Risk Calculator Panel */}
             {(() => {
-                const riskCalcInd = indicators?.find(ind => ind.type === 'riskCalculator');
+                const indicatorsArray = Array.isArray(indicators) ? indicators : [];
+                const riskCalcInd = indicatorsArray.find(ind => ind.type === 'riskCalculator');
                 const shouldShow = riskCalcInd && riskCalcInd.visible !== false && (riskCalcInd.showPanel !== false);
 
                 if (!shouldShow || !riskCalculatorResults) return null;

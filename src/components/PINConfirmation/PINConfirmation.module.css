@@ -1,0 +1,327 @@
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1200;
+    animation: fadeIn 0.15s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.dialog {
+    background: var(--tv-color-dropdown-background, #1e222d);
+    border: 1px solid var(--tv-color-border, #2a2e39);
+    border-radius: 12px;
+    min-width: 500px;
+    max-width: 600px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+    animation: slideIn 0.15s ease;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--tv-color-border, #2a2e39);
+}
+
+.title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.closeBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    color: var(--tv-color-text-secondary, #787b86);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.closeBtn:hover {
+    background-color: var(--tv-color-toolbar-button-background-hover, #2a2e39);
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.content {
+    padding: 24px;
+}
+
+.message {
+    margin: 0 0 24px;
+    font-size: 14px;
+    color: var(--tv-color-text-secondary, #787b86);
+    line-height: 1.6;
+    text-align: center;
+}
+
+.itemName {
+    color: var(--tv-color-text-primary, #d1d4dc);
+    font-weight: 500;
+}
+
+.pinDisplay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+    background: var(--tv-color-input-background, #131722);
+    border: 1px solid var(--tv-color-border, #2a2e39);
+    border-radius: 8px;
+}
+
+.pinLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tv-color-text-secondary, #787b86);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pinValue {
+    font-size: 24px;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 4px;
+    color: var(--tv-color-brand, #2962ff);
+    min-width: 140px;
+    text-align: center;
+}
+
+.regenerateBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: transparent;
+    border: 1px solid var(--tv-color-border, #2a2e39);
+    border-radius: 6px;
+    color: var(--tv-color-text-secondary, #787b86);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.regenerateBtn:hover {
+    background-color: var(--tv-color-toolbar-button-background-hover, #2a2e39);
+    color: var(--tv-color-brand, #2962ff);
+    border-color: var(--tv-color-brand, #2962ff);
+}
+
+.timer {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.timerText {
+    font-size: 32px;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    color: var(--tv-color-up, #26a69a);
+    letter-spacing: 2px;
+}
+
+.timerText.expired {
+    color: var(--tv-color-down, #ef5350);
+}
+
+.inputContainer {
+    margin-bottom: 20px;
+}
+
+.inputLabel {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--tv-color-text-secondary, #787b86);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-align: center;
+}
+
+.pinInputs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.pinInput {
+    width: 48px;
+    height: 56px;
+    text-align: center;
+    font-size: 24px;
+    font-weight: 600;
+    font-family: 'Courier New', monospace;
+    color: var(--tv-color-text-primary, #d1d4dc);
+    background: var(--tv-color-input-background, #131722);
+    border: 2px solid var(--tv-color-border, #2a2e39);
+    border-radius: 8px;
+    outline: none;
+    transition: all 0.15s ease;
+}
+
+.pinInput:focus {
+    border-color: var(--tv-color-brand, #2962ff);
+    background: var(--tv-color-dropdown-background, #1e222d);
+}
+
+.pinInput.filled {
+    border-color: var(--tv-color-brand, #2962ff);
+    background: rgba(41, 98, 255, 0.1);
+}
+
+.pinInput:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.expiredMessage {
+    padding: 12px;
+    margin-top: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--tv-color-down, #ef5350);
+    background: rgba(239, 83, 80, 0.1);
+    border: 1px solid rgba(239, 83, 80, 0.3);
+    border-radius: 6px;
+}
+
+.successMessage {
+    padding: 12px;
+    margin-top: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--tv-color-up, #26a69a);
+    background: rgba(38, 166, 154, 0.1);
+    border: 1px solid rgba(38, 166, 154, 0.3);
+    border-radius: 6px;
+}
+
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 16px 24px;
+    border-top: 1px solid var(--tv-color-border, #2a2e39);
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.cancelBtn {
+    padding: 10px 20px;
+    background: transparent;
+    border: 1px solid var(--tv-color-border, #2a2e39);
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--tv-color-text-primary, #d1d4dc);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cancelBtn:hover {
+    background-color: var(--tv-color-toolbar-button-background-hover, #2a2e39);
+}
+
+.regenerateBtnLarge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--tv-color-brand, #2962ff);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.regenerateBtnLarge:hover {
+    background: var(--tv-color-brand-hover, #1e53e5);
+}
+
+.deleteBtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--tv-color-down, #ef5350);
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.deleteBtn:hover {
+    background: #d32f2f;
+    filter: brightness(1.1);
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+    .dialog {
+        min-width: 90vw;
+        max-width: 90vw;
+    }
+
+    .pinInputs {
+        gap: 6px;
+    }
+
+    .pinInput {
+        width: 42px;
+        height: 50px;
+        font-size: 20px;
+    }
+
+    .pinValue {
+        font-size: 20px;
+        letter-spacing: 2px;
+        min-width: 120px;
+    }
+
+    .timerText {
+        font-size: 28px;
+    }
+}

@@ -207,6 +207,48 @@
     font-size: 13px;
 }
 
+/* Pagination */
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--tv-color-border);
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+.paginationBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 1px solid var(--tv-color-border);
+    border-radius: 6px;
+    color: var(--tv-color-text-primary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.paginationBtn:hover:not(:disabled) {
+    background-color: var(--tv-color-toolbar-button-background-hover);
+    border-color: var(--tv-color-brand);
+}
+
+.paginationBtn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.paginationInfo {
+    font-size: 12px;
+    color: var(--tv-color-text-secondary);
+    min-width: 80px;
+    text-align: center;
+}
+
 /* Sidebar Actions */
 .sidebarActions {
     display: flex;
