@@ -360,27 +360,60 @@ const SymbolSearch = ({ isOpen, onClose, onSelect, addedSymbols = [], isCompareM
 
                             return (
                                 <div key={`added-${idx}`} className={`${styles.item} ${styles.addedItem}`}>
-                                    <div
-                                        className={styles.symbolIcon}
-                                        style={{ backgroundColor: icon.bgColor, color: icon.color }}
-                                    >
-                                        {icon.text}
-                                    </div>
-                                    <div className={styles.itemSymbol}>{sym.symbol}</div>
-                                    <div className={styles.itemDesc}>{sym.name || sym.symbol}</div>
-                                    <div className={styles.itemMeta}>
-                                        {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
-                                        <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                    <div className={styles.itemRow}>
                                         <div
-                                            className={styles.checkIcon}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onSelect(sym);
-                                            }}
+                                            className={styles.symbolIcon}
+                                            style={{ backgroundColor: icon.bgColor, color: icon.color }}
                                         >
-                                            <Check size={20} />
+                                            {icon.text}
+                                        </div>
+                                        <div className={styles.itemSymbol}>{sym.symbol}</div>
+                                        <div className={styles.itemDesc}>{sym.name || sym.symbol}</div>
+                                        <div className={`${styles.itemInstrumentType} ${sym.instrumenttype ? styles[sym.instrumenttype.toLowerCase()] || '' : ''}`}>
+                                            {sym.instrumenttype || '-'}
+                                        </div>
+                                        <div className={styles.itemMeta}>
+                                            {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
+                                            <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                            <div
+                                                className={styles.checkIcon}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onSelect(sym);
+                                                }}
+                                            >
+                                                <Check size={20} />
+                                            </div>
                                         </div>
                                     </div>
+                                        {(sym.expiry || sym.strike || sym.lotsize || sym.token) && (
+                                            <div className={styles.itemDetailsRow}>
+                                                {sym.expiry && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Exp:</span>
+                                                        <span className={styles.detailValue}>{sym.expiry}</span>
+                                                    </span>
+                                                )}
+                                                {sym.strike && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Strike:</span>
+                                                        <span className={styles.detailValue}>{sym.strike}</span>
+                                                    </span>
+                                                )}
+                                                {sym.lotsize && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Lot:</span>
+                                                        <span className={styles.detailValue}>{sym.lotsize}</span>
+                                                    </span>
+                                                )}
+                                                {sym.token && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Token:</span>
+                                                        <span className={styles.detailValue}>{sym.token}</span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                 </div>
                             );
                         })}
@@ -426,24 +459,29 @@ const SymbolSearch = ({ isOpen, onClose, onSelect, addedSymbols = [], isCompareM
                                         className={`${styles.item} ${styles.favoriteItem}`}
                                         onClick={() => handleSelect(s)}
                                     >
-                                        <button
-                                            className={`${styles.starButton} ${styles.starActive}`}
-                                            onClick={(e) => handleFavoriteClick(e, s)}
-                                            aria-label="Remove from favorites"
-                                        >
-                                            <Star size={16} fill="currentColor" />
-                                        </button>
-                                        <div
-                                            className={styles.symbolIcon}
-                                            style={{ backgroundColor: icon.bgColor, color: icon.color }}
-                                        >
-                                            {icon.text}
-                                        </div>
-                                        <div className={styles.itemSymbol}>{s.symbol}</div>
-                                        <div className={styles.itemDesc}>{s.name || s.symbol}</div>
-                                        <div className={styles.itemMeta}>
-                                            {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
-                                            <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                        <div className={styles.itemRow}>
+                                            <button
+                                                className={`${styles.starButton} ${styles.starActive}`}
+                                                onClick={(e) => handleFavoriteClick(e, s)}
+                                                aria-label="Remove from favorites"
+                                            >
+                                                <Star size={16} fill="currentColor" />
+                                            </button>
+                                            <div
+                                                className={styles.symbolIcon}
+                                                style={{ backgroundColor: icon.bgColor, color: icon.color }}
+                                            >
+                                                {icon.text}
+                                            </div>
+                                            <div className={styles.itemSymbol}>{s.symbol}</div>
+                                            <div className={styles.itemDesc}>{s.name || s.symbol}</div>
+                                            <div className={`${styles.itemInstrumentType} ${s.instrumenttype ? styles[s.instrumenttype.toLowerCase()] || '' : ''}`}>
+                                                {s.instrumenttype || '-'}
+                                            </div>
+                                            <div className={styles.itemMeta}>
+                                                {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
+                                                <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 );
@@ -469,25 +507,58 @@ const SymbolSearch = ({ isOpen, onClose, onSelect, addedSymbols = [], isCompareM
                                         className={styles.item}
                                         onClick={() => handleSelect(s)}
                                     >
-                                        <button
-                                            className={`${styles.starButton} ${symbolIsFavorite ? styles.starActive : ''}`}
-                                            onClick={(e) => handleFavoriteClick(e, s)}
-                                            aria-label={symbolIsFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                                        >
-                                            <Star size={16} fill={symbolIsFavorite ? 'currentColor' : 'none'} />
-                                        </button>
-                                        <div
-                                            className={styles.symbolIcon}
-                                            style={{ backgroundColor: icon.bgColor, color: icon.color }}
-                                        >
-                                            {icon.text}
+                                        <div className={styles.itemRow}>
+                                            <button
+                                                className={`${styles.starButton} ${symbolIsFavorite ? styles.starActive : ''}`}
+                                                onClick={(e) => handleFavoriteClick(e, s)}
+                                                aria-label={symbolIsFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                                            >
+                                                <Star size={16} fill={symbolIsFavorite ? 'currentColor' : 'none'} />
+                                            </button>
+                                            <div
+                                                className={styles.symbolIcon}
+                                                style={{ backgroundColor: icon.bgColor, color: icon.color }}
+                                            >
+                                                {icon.text}
+                                            </div>
+                                            <div className={styles.itemSymbol}>{s.symbol}</div>
+                                            <div className={styles.itemDesc}>{s.name || s.symbol}</div>
+                                            <div className={`${styles.itemInstrumentType} ${s.instrumenttype ? styles[s.instrumenttype.toLowerCase()] || '' : ''}`}>
+                                                {s.instrumenttype || '-'}
+                                            </div>
+                                            <div className={styles.itemMeta}>
+                                                {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
+                                                <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                            </div>
                                         </div>
-                                        <div className={styles.itemSymbol}>{s.symbol}</div>
-                                        <div className={styles.itemDesc}>{s.name || s.symbol}</div>
-                                        <div className={styles.itemMeta}>
-                                            {typeLabel && <span className={styles.typeLabel}>{typeLabel}</span>}
-                                            <span className={styles.exchangeBadge}>{exchangeBadge}</span>
-                                        </div>
+                                        {(s.expiry || s.strike || s.lotsize || s.token) && (
+                                            <div className={styles.itemDetailsRow}>
+                                                {s.expiry && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Exp:</span>
+                                                        <span className={styles.detailValue}>{s.expiry}</span>
+                                                    </span>
+                                                )}
+                                                {s.strike && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Strike:</span>
+                                                        <span className={styles.detailValue}>{s.strike}</span>
+                                                    </span>
+                                                )}
+                                                {s.lotsize && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Lot:</span>
+                                                        <span className={styles.detailValue}>{s.lotsize}</span>
+                                                    </span>
+                                                )}
+                                                {s.token && (
+                                                    <span className={styles.detailItem}>
+                                                        <span className={styles.detailLabel}>Token:</span>
+                                                        <span className={styles.detailValue}>{s.token}</span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 );
                             })}
@@ -524,54 +595,95 @@ const SymbolSearch = ({ isOpen, onClose, onSelect, addedSymbols = [], isCompareM
                                 className={`${styles.item} ${isAdded ? styles.addedItem : ''} ${isKeyboardActive ? styles.keyboardActive : ''}`}
                                 onClick={() => handleSelect(s)}
                             >
-                                {/* Star Button */}
-                                <button
-                                    className={`${styles.starButton} ${symbolIsFavorite ? styles.starActive : ''}`}
-                                    onClick={(e) => handleFavoriteClick(e, s)}
-                                    aria-label={symbolIsFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                                >
-                                    <Star size={16} fill={symbolIsFavorite ? 'currentColor' : 'none'} />
-                                </button>
+                                <div className={styles.itemRow}>
+                                    {/* Star Button */}
+                                    <button
+                                        className={`${styles.starButton} ${symbolIsFavorite ? styles.starActive : ''}`}
+                                        onClick={(e) => handleFavoriteClick(e, s)}
+                                        aria-label={symbolIsFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                                    >
+                                        <Star size={16} fill={symbolIsFavorite ? 'currentColor' : 'none'} />
+                                    </button>
 
-                                {/* Symbol Icon */}
-                                <div
-                                    className={styles.symbolIcon}
-                                    style={{
-                                        backgroundColor: icon.bgColor,
-                                        color: icon.color
-                                    }}
-                                >
-                                    {icon.text}
-                                </div>
+                                    {/* Symbol Icon */}
+                                    <div
+                                        className={styles.symbolIcon}
+                                        style={{
+                                            backgroundColor: icon.bgColor,
+                                            color: icon.color
+                                        }}
+                                    >
+                                        {icon.text}
+                                    </div>
 
-                                {/* Symbol Name */}
-                                <div className={styles.itemSymbol}>
-                                    <HighlightText text={s.symbol} highlight={searchTerm} />
-                                </div>
+                                    {/* Symbol Name */}
+                                    <div className={styles.itemSymbol}>
+                                        <HighlightText text={s.symbol} highlight={searchTerm} />
+                                    </div>
 
-                                {/* Description */}
-                                <div className={styles.itemDesc}>
-                                    <HighlightText text={s.name} highlight={searchTerm} />
-                                </div>
+                                    {/* Description */}
+                                    <div className={styles.itemDesc}>
+                                        <HighlightText text={s.name} highlight={searchTerm} />
+                                    </div>
 
-                                {/* Type + Exchange + Check */}
-                                <div className={styles.itemMeta}>
-                                    {typeLabel && (
-                                        <span className={styles.typeLabel}>{typeLabel}</span>
-                                    )}
-                                    <span className={styles.exchangeBadge}>{exchangeBadge}</span>
-                                    {isAdded && (
-                                        <div
-                                            className={styles.checkIcon}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onSelect(s);
-                                            }}
-                                        >
-                                            <Check size={20} />
-                                        </div>
-                                    )}
+                                    {/* Instrument Type */}
+                                    <div className={`${styles.itemInstrumentType} ${s.instrumenttype ? styles[s.instrumenttype.toLowerCase()] || '' : ''}`}>
+                                        {s.instrumenttype || '-'}
+                                    </div>
+
+                                    {/* Type + Exchange + Check */}
+                                    <div className={styles.itemMeta}>
+                                        {typeLabel && (
+                                            <span className={styles.typeLabel}>{typeLabel}</span>
+                                        )}
+                                        <span className={styles.exchangeBadge}>{exchangeBadge}</span>
+                                        {isAdded && (
+                                            <div
+                                                className={styles.checkIcon}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onSelect(s);
+                                                }}
+                                            >
+                                                <Check size={20} />
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
+                                {(s.instrumenttype || s.expiry || s.strike || s.lotsize || s.token) && (
+                                    <div className={styles.itemDetailsRow}>
+                                        {s.instrumenttype && (
+                                            <span className={styles.detailItem}>
+                                                <span className={styles.detailLabel}>Type:</span>
+                                                <span className={styles.detailValue}>{s.instrumenttype}</span>
+                                            </span>
+                                        )}
+                                        {s.expiry && (
+                                            <span className={styles.detailItem}>
+                                                <span className={styles.detailLabel}>Exp:</span>
+                                                <span className={styles.detailValue}>{s.expiry}</span>
+                                            </span>
+                                        )}
+                                        {s.strike && (
+                                            <span className={styles.detailItem}>
+                                                <span className={styles.detailLabel}>Strike:</span>
+                                                <span className={styles.detailValue}>{s.strike}</span>
+                                            </span>
+                                        )}
+                                        {s.lotsize && (
+                                            <span className={styles.detailItem}>
+                                                <span className={styles.detailLabel}>Lot:</span>
+                                                <span className={styles.detailValue}>{s.lotsize}</span>
+                                            </span>
+                                        )}
+                                        {s.token && (
+                                            <span className={styles.detailItem}>
+                                                <span className={styles.detailLabel}>Token:</span>
+                                                <span className={styles.detailValue}>{s.token}</span>
+                                            </span>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                         );
                     })}

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ChevronDown, Plus, Trash2, Edit2, Check, X, Copy, Eraser, Layers, Download, Upload, Star } from 'lucide-react';
+import PINConfirmation from '../PINConfirmation/PINConfirmation';
 import styles from './WatchlistSelector.module.css';
 import classNames from 'classnames';
 
@@ -27,6 +28,8 @@ const WatchlistSelector = ({
     const [editName, setEditName] = useState('');
     const [showClearConfirm, setShowClearConfirm] = useState(false);
     const [emojiPickerForId, setEmojiPickerForId] = useState(null); // ID of watchlist showing emoji picker
+    const [showPINConfirmation, setShowPINConfirmation] = useState(false);
+    const [watchlistToDelete, setWatchlistToDelete] = useState(null);
     const dropdownRef = useRef(null);
     const createInputRef = useRef(null);
     const editInputRef = useRef(null);
@@ -143,7 +146,25 @@ const WatchlistSelector = ({
 
     const handleDeleteClick = (e, id) => {
         e.stopPropagation();
-        onDelete(id);
+        const watchlist = watchlists.find(wl => wl.id === id);
+        if (watchlist) {
+            setWatchlistToDelete(watchlist);
+            setShowPINConfirmation(true);
+        }
+    };
+
+    const handlePINConfirm = (pin) => {
+        if (watchlistToDelete) {
+            onDelete(watchlistToDelete.id);
+            setShowPINConfirmation(false);
+            setWatchlistToDelete(null);
+            setIsOpen(false);
+        }
+    };
+
+    const handlePINClose = () => {
+        setShowPINConfirmation(false);
+        setWatchlistToDelete(null);
     };
 
     const handleClearClick = () => {
@@ -484,6 +505,16 @@ const WatchlistSelector = ({
                 accept=".csv,.txt"
                 onChange={handleFileChange}
                 style={{ display: 'none' }}
+            />
+
+            {/* PIN Confirmation Dialog */}
+            <PINConfirmation
+                isOpen={showPINConfirmation}
+                onClose={handlePINClose}
+                onConfirm={handlePINConfirm}
+                title="Confirm Watchlist Deletion"
+                message="Enter the PIN to confirm deletion of watchlist"
+                itemName={watchlistToDelete?.name}
             />
         </div>
     );

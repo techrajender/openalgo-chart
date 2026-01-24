@@ -13,7 +13,8 @@
 }
 
 .modal {
-    width: 700px;
+    width: 900px;
+    max-width: 90vw;
     max-height: calc(100vh - 80px);
     background-color: var(--tv-color-dropdown-background);
     border-radius: 8px;
@@ -140,10 +141,19 @@
 
 .item {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     padding: 12px 24px;
     cursor: pointer;
     transition: background-color 0.1s ease;
+    gap: 8px;
+    min-width: 0;
+}
+
+.itemRow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
 }
 
 .item:hover {
@@ -171,11 +181,15 @@
 
 /* Symbol Name */
 .itemSymbol {
-    width: 180px;
+    min-width: 250px;
+    max-width: 250px;
     font-weight: 600;
     color: var(--tv-color-text-primary);
     font-size: 14px;
     flex-shrink: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .highlight {
@@ -185,6 +199,7 @@
 /* Description */
 .itemDesc {
     flex: 1;
+    min-width: 0;
     color: var(--tv-color-text-secondary);
     font-size: 14px;
     padding-right: 16px;
@@ -197,12 +212,42 @@
     color: var(--tv-color-brand);
 }
 
+/* Instrument Type Column */
+.itemInstrumentType {
+    min-width: 80px;
+    max-width: 80px;
+    color: var(--tv-color-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+    flex-shrink: 0;
+    text-align: left;
+    padding-right: 12px;
+}
+
+/* Instrument Type Colors */
+.itemInstrumentType.ce {
+    color: var(--tv-color-up, #26a69a);
+}
+
+.itemInstrumentType.pe {
+    color: var(--tv-color-down, #ef5350);
+}
+
+.itemInstrumentType.eq {
+    color: var(--tv-color-text-primary, #d1d4dc);
+}
+
+.itemInstrumentType.fut {
+    color: var(--tv-color-brand, #2962ff);
+}
+
 /* Meta (Type + Exchange) */
 .itemMeta {
     display: flex;
     align-items: center;
     gap: 10px;
     flex-shrink: 0;
+    min-width: fit-content;
 }
 
 .typeLabel {
@@ -215,6 +260,35 @@
     color: var(--tv-color-text-secondary);
     font-size: 12px;
     font-weight: 500;
+}
+
+/* Item Details Row */
+.itemDetailsRow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: 46px;
+    padding-top: 4px;
+    font-size: 10px;
+    color: var(--tv-color-text-secondary);
+}
+
+.detailItem {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.detailLabel {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    opacity: 0.7;
+}
+
+.detailValue {
+    font-weight: 500;
+    color: var(--tv-color-text-primary);
 }
 
 /* Loading & No Results */
