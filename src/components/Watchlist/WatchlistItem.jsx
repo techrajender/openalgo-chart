@@ -114,8 +114,8 @@ const WatchlistItem = ({
             {/* Last price */}
             <span
                 className={classNames(styles.last, {
-                    [styles.up]: item.up,
-                    [styles.down]: !item.up && item.chg !== 0,
+                    [styles.up]: item.up === true,
+                    [styles.down]: item.up === false,
                 })}
                 style={{ width: columnWidths.last, minWidth: minColumnWidth }}
             >
@@ -125,8 +125,8 @@ const WatchlistItem = ({
             {/* Change */}
             <span
                 className={classNames(styles.chg, {
-                    [styles.up]: item.up,
-                    [styles.down]: !item.up && item.chg !== 0,
+                    [styles.up]: item.up === true,
+                    [styles.down]: item.up === false,
                 })}
                 style={{ width: columnWidths.chg, minWidth: minColumnWidth }}
             >
@@ -136,8 +136,8 @@ const WatchlistItem = ({
             {/* Change % */}
             <span
                 className={classNames(styles.chgP, {
-                    [styles.up]: item.up,
-                    [styles.down]: !item.up && item.chg !== 0,
+                    [styles.up]: item.up === true,
+                    [styles.down]: item.up === false,
                 })}
                 style={{ width: columnWidths.chgP, minWidth: minColumnWidth }}
             >

@@ -1197,7 +1197,12 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
           console.log('Total subscribed:', allSymbolsToSubscribe.length);
 
           watchlistWsRef.current = subscribeToMultiTicker(allSymbolsToSubscribe, (ticker) => {
-            if (!mounted || !initialDataLoaded) return;
+            if (!mounted || !initialDataLoaded) {
+              console.log('[Watchlist] WebSocket callback skipped - mounted:', mounted, 'initialDataLoaded:', initialDataLoaded);
+              return;
+            }
+            
+            console.log('[Watchlist] WebSocket update received:', ticker.symbol, 'price:', ticker.last);
 
             // === ALERT MONITORING: Check chart alerts with proper crossing detection ===
             try {
@@ -1208,14 +1213,14 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                 const symbolAlerts = chartAlertsData[alertKey] || [];
 
                 const currentPrice = parseFloat(ticker.last);
-                if (!Number.isFinite(currentPrice)) return;
+                // Only skip alert monitoring if price is invalid, but continue to watchlist update
+                if (Number.isFinite(currentPrice)) {
+                  // Get previous price for this symbol (for crossing detection)
+                  const prevPrice = alertPricesRef.current.get(alertKey);
+                  alertPricesRef.current.set(alertKey, currentPrice);
 
-                // Get previous price for this symbol (for crossing detection)
-                const prevPrice = alertPricesRef.current.get(alertKey);
-                alertPricesRef.current.set(alertKey, currentPrice);
-
-                // Skip first tick (no previous price to compare)
-                if (prevPrice === undefined) return;
+                  // Only process alerts if we have a previous price to compare
+                  if (prevPrice !== undefined) {
 
                 for (const alert of symbolAlerts) {
                   if (!alert.price || alert.triggered) continue;
@@ -1282,6 +1287,8 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                       time: new Date().toISOString()
                     }, ...prev]);
                     setUnreadAlertCount(prev => prev + 1);
+                  }
+                }
                   }
                 }
               }
@@ -1480,14 +1487,30 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             }
 
             // === Original watchlist update logic ===
+            console.log('[Watchlist] Updating watchlist data for:', ticker.symbol, 'price:', ticker.last);
             setWatchlistData(prev => {
               // Match by both symbol AND exchange for correct updates
               const tickerExchange = ticker.exchange || 'NSE';
               const index = prev.findIndex(item =>
                 item.symbol === ticker.symbol && item.exchange === tickerExchange
               );
+              console.log('[Watchlist] Found index:', index, 'for symbol:', ticker.symbol);
               if (index !== -1) {
                 const newData = [...prev];
+                const previousItem = newData[index];
+                const previousPrice = parseFloat(previousItem.last) || 0;
+                const currentPrice = parseFloat(ticker.last) || 0;
+                // Compare current price with previous price to determine color
+                // If price hasn't changed, keep the previous color state
+                let isUp;
+                if (currentPrice > previousPrice) {
+                  isUp = true;
+                } else if (currentPrice < previousPrice) {
+                  isUp = false;
+                } else {
+                  // Price unchanged, keep previous state (or default based on change)
+                  isUp = previousItem.up !== undefined ? previousItem.up : (ticker.chg >= 0);
+                }
                 newData[index] = {
                   ...newData[index],
                   last: ticker.last.toFixed(2),
@@ -1495,7 +1518,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                   volume: ticker.volume,
                   chg: ticker.chg.toFixed(2),
                   chgP: ticker.chgP.toFixed(2) + '%',
-                  up: ticker.chg >= 0
+                  up: isUp
                 };
                 return newData;
               }
@@ -1595,12 +1618,12 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
               const symbolAlerts = chartAlertsData[alertKey] || [];
 
               const currentPrice = parseFloat(ticker.last);
-              if (!Number.isFinite(currentPrice)) return;
+              // Only skip alert monitoring if price is invalid, but continue to watchlist update
+              if (Number.isFinite(currentPrice)) {
+                const prevPrice = alertPricesRef.current.get(alertKey);
+                alertPricesRef.current.set(alertKey, currentPrice);
 
-              const prevPrice = alertPricesRef.current.get(alertKey);
-              alertPricesRef.current.set(alertKey, currentPrice);
-
-              if (prevPrice !== undefined) {
+                if (prevPrice !== undefined) {
                 for (const alert of symbolAlerts) {
                   if (alert.triggered || !alert.price) continue;
 
@@ -1620,6 +1643,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                     showToast(`Alert triggered: ${ticker.symbol} @ ${alertPrice}`, 'success');
                   }
                 }
+                }
               }
             }
           } catch (err) {
@@ -1634,6 +1658,20 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             );
             if (index !== -1) {
               const newData = [...prev];
+              const previousItem = newData[index];
+              const previousPrice = parseFloat(previousItem.last) || 0;
+              const currentPrice = parseFloat(ticker.last) || 0;
+              // Compare current price with previous price to determine color
+              // If price hasn't changed, keep the previous color state
+              let isUp;
+              if (currentPrice > previousPrice) {
+                isUp = true;
+              } else if (currentPrice < previousPrice) {
+                isUp = false;
+              } else {
+                // Price unchanged, keep previous state (or default based on change)
+                isUp = previousItem.up !== undefined ? previousItem.up : (ticker.chg >= 0);
+              }
               newData[index] = {
                 ...newData[index],
                 last: ticker.last.toFixed(2),
@@ -1641,7 +1679,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
                 volume: ticker.volume,
                 chg: ticker.chg.toFixed(2),
                 chgP: ticker.chgP.toFixed(2) + '%',
-                up: ticker.chg >= 0
+                up: isUp
               };
               return newData;
             }
