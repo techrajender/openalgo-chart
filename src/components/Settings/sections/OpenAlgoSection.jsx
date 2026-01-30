@@ -1,6 +1,6 @@
 /**
- * OpenAlgo Section Component
- * OpenAlgo connection settings for SettingsPopup
+ * OpenAlgo Section Component (rapoalgo branding)
+ * Connection settings for SettingsPopup
  */
 import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
@@ -20,7 +20,7 @@ const OpenAlgoSection = ({
 
     return (
         <div className={styles.section}>
-            <h3 className={styles.sectionTitle}>OPENALGO CONNECTION</h3>
+            <h3 className={styles.sectionTitle}>RAPOALGO CONNECTION</h3>
 
             <div className={styles.inputGroup}>
                 <label className={styles.inputLabel}>Host URL</label>
@@ -32,7 +32,7 @@ const OpenAlgoSection = ({
                     className={styles.input}
                 />
                 <p className={styles.inputHint}>
-                    Default: http://127.0.0.1:5000. Change to use a custom OpenAlgo server URL.
+                    Default: http://127.0.0.1:5000. Change to use a custom rapoalgo server URL.
                 </p>
             </div>
 
@@ -43,7 +43,7 @@ const OpenAlgoSection = ({
                         type={showApiKey ? "text" : "password"}
                         value={localApiKey}
                         onChange={(e) => setLocalApiKey(e.target.value)}
-                        placeholder="Enter your OpenAlgo API key"
+                        placeholder="Enter your rapoalgo API key"
                         className={styles.input}
                     />
                     <button
@@ -55,17 +55,6 @@ const OpenAlgoSection = ({
                         {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
                     </button>
                 </div>
-                <p className={styles.inputHint}>
-                    Find your API key in the{' '}
-                    <a
-                        href={`${localHostUrl}/apikey`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={styles.link}
-                    >
-                        OpenAlgo Dashboard
-                    </a>
-                </p>
             </div>
 
             <div className={styles.inputGroup}>
@@ -78,21 +67,21 @@ const OpenAlgoSection = ({
                     className={styles.input}
                 />
                 <p className={styles.inputHint}>
-                    Default: 127.0.0.1:8765. Change to use a custom domain (e.g., openalgo.example.com:8765)
+                    Default: 127.0.0.1:8765. Change to use a custom domain (e.g., rapoalgo.example.com:8765)
                 </p>
             </div>
 
             <div className={styles.inputGroup}>
-                <label className={styles.inputLabel}>OpenAlgo Username</label>
+                <label className={styles.inputLabel}>rapoalgo Username</label>
                 <input
                     type="text"
                     value={localUsername}
                     onChange={(e) => setLocalUsername(e.target.value)}
-                    placeholder="Enter your OpenAlgo login username"
+                    placeholder="Enter your rapoalgo login username"
                     className={styles.input}
                 />
                 <p className={styles.inputHint}>
-                    Your OpenAlgo login username (NOT Telegram username). Required for Telegram notifications.
+                    Your rapoalgo login username (NOT Telegram username). Required for Telegram notifications.
                 </p>
             </div>
         </div>

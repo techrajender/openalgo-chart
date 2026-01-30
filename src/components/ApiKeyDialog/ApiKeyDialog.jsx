@@ -1,9 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
+import { getThemeType } from '../../utils/chartTheme';
 
 const DEFAULT_HOST = 'http://127.0.0.1:5000';
 
+// Add keyframes animation
+const styleSheet = document.createElement('style');
+styleSheet.textContent = `
+  @keyframes apiDialogSlideIn {
+    from {
+      opacity: 0;
+      transform: translateY(-20px) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes apiDialogFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+`;
+if (!document.head.querySelector('#api-dialog-animations')) {
+  styleSheet.id = 'api-dialog-animations';
+  document.head.appendChild(styleSheet);
+}
+
 const ApiKeyDialog = ({ onSave, onClose }) => {
+    const { theme } = useTheme();
+    const isDark = getThemeType(theme) === 'dark';
+
     const [hostUrl, setHostUrl] = useState(() => {
         return localStorage.getItem('oa_host_url') || DEFAULT_HOST;
     });
@@ -75,7 +107,7 @@ const ApiKeyDialog = ({ onSave, onClose }) => {
             }
         } catch (err) {
             console.error('[ApiKeyDialog] Validation error:', err);
-            setError('Could not connect to OpenAlgo server. Please check if the server is running.');
+            setError('Could not connect to rapoalgo server. Please check if the server is running.');
         } finally {
             setIsValidating(false);
         }
@@ -83,29 +115,31 @@ const ApiKeyDialog = ({ onSave, onClose }) => {
 
     const inputStyle = {
         width: '100%',
-        padding: '12px',
-        backgroundColor: '#131722',
-        border: '1px solid #363a45',
-        borderRadius: '4px',
-        color: '#d1d4dc',
+        padding: '14px 16px',
+        backgroundColor: isDark ? '#131722' : '#f9fafb',
+        border: isDark ? '1px solid #363a45' : '1px solid #e5e7eb',
+        borderRadius: '8px',
+        color: isDark ? '#d1d4dc' : '#131722',
         fontSize: '14px',
         outline: 'none',
-        boxSizing: 'border-box'
+        boxSizing: 'border-box',
+        transition: 'all 0.2s ease',
+        fontFamily: 'inherit'
     };
 
     const labelStyle = {
         display: 'block',
-        color: '#d1d4dc',
-        fontSize: '13px',
-        marginBottom: '8px',
-        fontWeight: 500
+        color: isDark ? '#d1d4dc' : '#131722',
+        fontSize: '14px',
+        marginBottom: '10px',
+        fontWeight: 600
     };
 
     const hintStyle = {
-        margin: '6px 0 0 0',
-        color: '#787b86',
-        fontSize: '11px',
-        lineHeight: 1.4
+        margin: '8px 0 0 0',
+        color: isDark ? '#787b86' : '#6b7280',
+        fontSize: '12px',
+        lineHeight: 1.5
     };
 
     return (
@@ -115,56 +149,107 @@ const ApiKeyDialog = ({ onSave, onClose }) => {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            backgroundColor: isDark ? 'rgba(0, 0, 0, 0.8)' : 'rgba(0, 0, 0, 0.6)',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            zIndex: 10000
+            zIndex: 10000,
+            backdropFilter: 'blur(4px)',
+            animation: 'apiDialogFadeIn 0.2s ease-out'
         }}>
             <div style={{
-                backgroundColor: '#1e222d',
-                borderRadius: '8px',
-                padding: '24px',
-                width: '420px',
+                backgroundColor: isDark ? '#1e222d' : '#ffffff',
+                borderRadius: '12px',
+                padding: '32px',
+                width: '480px',
                 maxWidth: '90%',
-                boxShadow: '0 4px 24px rgba(0, 0, 0, 0.4)'
+                boxShadow: isDark ? '0 8px 40px rgba(0, 0, 0, 0.5)' : '0 8px 40px rgba(0, 0, 0, 0.2)',
+                animation: 'apiDialogSlideIn 0.3s ease-out'
             }}>
+                {/* Branding Header */}
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '10px',
+                    marginBottom: '24px',
+                    paddingBottom: '20px',
+                    borderBottom: isDark ? '1px solid #363a45' : '1px solid #e5e7eb'
+                }}>
+                    <img 
+                        src="/rapoalgo-icon.png" 
+                        alt="rapoalgo" 
+                        style={{
+                            width: '40px',
+                            height: '40px',
+                            objectFit: 'contain'
+                        }}
+                    />
+                    <span style={{
+                        fontSize: '28px',
+                        fontWeight: 700,
+                        color: '#f57c00',
+                        letterSpacing: '0.5px',
+                        textTransform: 'lowercase'
+                    }}>
+                        rapoalgo
+                    </span>
+                </div>
+
                 <h2 style={{
                     margin: '0 0 8px 0',
-                    color: '#d1d4dc',
-                    fontSize: '18px',
-                    fontWeight: 500
+                    color: isDark ? '#d1d4dc' : '#131722',
+                    fontSize: '20px',
+                    fontWeight: 600,
+                    textAlign: 'center'
                 }}>
-                    Connect to OpenAlgo
+                    Connect to Server
                 </h2>
                 <p style={{
-                    margin: '0 0 20px 0',
-                    color: '#787b86',
-                    fontSize: '13px',
-                    lineHeight: 1.5
+                    margin: '0 0 28px 0',
+                    color: isDark ? '#787b86' : '#6b7280',
+                    fontSize: '14px',
+                    lineHeight: 1.6,
+                    textAlign: 'center'
                 }}>
-                    Configure your OpenAlgo server connection.
+                    Enter your credentials to connect to rapoalgo server
                 </p>
 
                 <form onSubmit={handleSubmit}>
                     {/* Host URL Field */}
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={labelStyle}>Host URL</label>
+                    <div style={{ marginBottom: '24px' }}>
+                        <label style={labelStyle}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                🌐 Host URL
+                            </span>
+                        </label>
                         <input
                             type="text"
                             value={hostUrl}
                             onChange={(e) => setHostUrl(e.target.value)}
                             placeholder="http://127.0.0.1:5000"
                             style={inputStyle}
+                            onFocus={(e) => {
+                                e.target.style.borderColor = '#2962ff';
+                                e.target.style.boxShadow = isDark ? '0 0 0 3px rgba(41, 98, 255, 0.1)' : '0 0 0 3px rgba(41, 98, 255, 0.08)';
+                            }}
+                            onBlur={(e) => {
+                                e.target.style.borderColor = isDark ? '#363a45' : '#e5e7eb';
+                                e.target.style.boxShadow = 'none';
+                            }}
                         />
                         <p style={hintStyle}>
-                            Default: http://127.0.0.1:5000
+                            💡 Default: http://127.0.0.1:5000
                         </p>
                     </div>
 
                     {/* API Key Field */}
-                    <div style={{ marginBottom: '16px' }}>
-                        <label style={labelStyle}>API Key</label>
+                    <div style={{ marginBottom: '20px' }}>
+                        <label style={labelStyle}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                🔑 API Key
+                            </span>
+                        </label>
                         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                             <input
                                 type={showApiKey ? "text" : "password"}
@@ -177,8 +262,20 @@ const ApiKeyDialog = ({ onSave, onClose }) => {
                                 autoFocus
                                 style={{
                                     ...inputStyle,
-                                    paddingRight: '40px',
-                                    border: error ? '1px solid #f23645' : '1px solid #363a45'
+                                    paddingRight: '48px',
+                                    border: error ? '2px solid #f23645' : (isDark ? '1px solid #363a45' : '1px solid #e5e7eb')
+                                }}
+                                onFocus={(e) => {
+                                    if (!error) {
+                                        e.target.style.borderColor = '#2962ff';
+                                        e.target.style.boxShadow = isDark ? '0 0 0 3px rgba(41, 98, 255, 0.1)' : '0 0 0 3px rgba(41, 98, 255, 0.08)';
+                                    }
+                                }}
+                                onBlur={(e) => {
+                                    if (!error) {
+                                        e.target.style.borderColor = isDark ? '#363a45' : '#e5e7eb';
+                                        e.target.style.boxShadow = 'none';
+                                    }
                                 }}
                             />
                             <button
@@ -187,80 +284,150 @@ const ApiKeyDialog = ({ onSave, onClose }) => {
                                 title={showApiKey ? "Hide API key" : "Show API key"}
                                 style={{
                                     position: 'absolute',
-                                    right: '8px',
+                                    right: '12px',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     background: 'none',
                                     border: 'none',
-                                    color: '#787b86',
+                                    color: isDark ? '#787b86' : '#6b7280',
                                     cursor: 'pointer',
-                                    padding: '4px',
-                                    borderRadius: '4px'
+                                    padding: '6px',
+                                    borderRadius: '6px',
+                                    transition: 'all 0.2s ease'
+                                }}
+                                onMouseEnter={(e) => {
+                                    e.currentTarget.style.backgroundColor = isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = 'transparent';
                                 }}
                             >
-                                {showApiKey ? <EyeOff size={16} /> : <Eye size={16} />}
+                                {showApiKey ? <EyeOff size={18} /> : <Eye size={18} />}
                             </button>
                         </div>
                         {error && (
-                            <p style={{
-                                margin: '8px 0 0 0',
-                                color: '#f23645',
-                                fontSize: '12px'
+                            <div style={{
+                                margin: '12px 0 0 0',
+                                padding: '12px 16px',
+                                backgroundColor: isDark ? 'rgba(242, 54, 69, 0.1)' : 'rgba(242, 54, 69, 0.08)',
+                                border: '1px solid #f23645',
+                                borderRadius: '8px',
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                gap: '8px'
                             }}>
-                                {error}
-                            </p>
+                                <span style={{ fontSize: '16px' }}>⚠️</span>
+                                <p style={{
+                                    margin: 0,
+                                    color: '#f23645',
+                                    fontSize: '13px',
+                                    lineHeight: 1.5,
+                                    flex: 1
+                                }}>
+                                    {error}
+                                </p>
+                            </div>
                         )}
-                        <p style={hintStyle}>
-                            Find your API key in the{' '}
-                            <a
-                                href={`${hostUrl}/apikey`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{ color: '#2962ff' }}
-                            >
-                                OpenAlgo Dashboard
-                            </a >
-                        </p >
                     </div >
 
                     <div style={{
                         display: 'flex',
                         gap: '12px',
-                        marginTop: '20px',
-                        justifyContent: 'flex-end'
+                        marginTop: '32px',
+                        flexDirection: 'column'
                     }}>
-                        <a
-                            href={`${hostUrl}/auth/login`}
-                            style={{
-                                padding: '10px 16px',
-                                backgroundColor: 'transparent',
-                                border: '1px solid #363a45',
-                                borderRadius: '4px',
-                                color: '#787b86',
-                                fontSize: '14px',
-                                cursor: 'pointer',
-                                textDecoration: 'none'
-                            }}
-                        >
-                            Login to OpenAlgo
-                        </a>
                         <button
                             type="submit"
                             disabled={isValidating}
                             style={{
-                                padding: '10px 24px',
-                                backgroundColor: isValidating ? '#4a5568' : '#2962ff',
+                                width: '100%',
+                                padding: '14px 24px',
+                                backgroundColor: isValidating ? (isDark ? '#4a5568' : '#9ca3af') : '#2962ff',
                                 border: 'none',
-                                borderRadius: '4px',
+                                borderRadius: '8px',
                                 color: '#fff',
-                                fontSize: '14px',
+                                fontSize: '15px',
+                                fontWeight: 600,
                                 cursor: isValidating ? 'not-allowed' : 'pointer',
-                                opacity: isValidating ? 0.7 : 1
+                                opacity: isValidating ? 0.7 : 1,
+                                transition: 'all 0.2s ease',
+                                boxShadow: isValidating ? 'none' : '0 2px 8px rgba(41, 98, 255, 0.3)'
+                            }}
+                            onMouseEnter={(e) => {
+                                if (!isValidating) {
+                                    e.currentTarget.style.backgroundColor = '#2451cc';
+                                    e.currentTarget.style.transform = 'translateY(-1px)';
+                                    e.currentTarget.style.boxShadow = '0 4px 12px rgba(235, 138, 65, 0.4)';
+                                }
+                            }}
+                            onMouseLeave={(e) => {
+                                if (!isValidating) {
+                                    e.currentTarget.style.backgroundColor = '#2962ff';
+                                    e.currentTarget.style.transform = 'translateY(0)';
+                                    e.currentTarget.style.boxShadow = '0 2px 8px rgba(41, 98, 255, 0.3)';
+                                }
                             }}
                         >
-                            {isValidating ? 'Validating...' : 'Connect'}
+                            {isValidating ? '⏳ Validating...' : '🚀 Connect to Bot Server'}
                         </button>
+                        
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            margin: '8px 0'
+                        }}>
+                            <div style={{
+                                flex: 1,
+                                height: '1px',
+                                backgroundColor: isDark ? '#363a45' : '#e5e7eb'
+                            }}></div>
+                            <span style={{
+                                color: isDark ? '#787b86' : '#6b7280',
+                                fontSize: '12px',
+                                fontWeight: 500
+                            }}>OR</span>
+                            <div style={{
+                                flex: 1,
+                                height: '1px',
+                                backgroundColor: isDark ? '#363a45' : '#e5e7eb'
+                            }}></div>
+                        </div>
+
+                        <a
+                            href={`${hostUrl}/auth/login`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                                width: '100%',
+                                padding: '12px 20px',
+                                backgroundColor: 'transparent',
+                                border: isDark ? '2px solid #363a45' : '2px solid #e5e7eb',
+                                borderRadius: '8px',
+                                color: isDark ? '#d1d4dc' : '#131722',
+                                fontSize: '14px',
+                                fontWeight: 500,
+                                cursor: 'pointer',
+                                textDecoration: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px',
+                                transition: 'all 0.2s ease',
+                                boxSizing: 'border-box'
+                            }}
+                            onMouseEnter={(e) => {
+                                e.currentTarget.style.borderColor = '#2962ff';
+                                e.currentTarget.style.backgroundColor = isDark ? 'rgba(41, 98, 255, 0.05)' : 'rgba(41, 98, 255, 0.03)';
+                            }}
+                            onMouseLeave={(e) => {
+                                e.currentTarget.style.borderColor = isDark ? '#363a45' : '#e5e7eb';
+                                e.currentTarget.style.backgroundColor = 'transparent';
+                            }}
+                        >
+                            🔐 Login to rapoalgo Dashboard
+                        </a>
                     </div>
                 </form >
             </div >

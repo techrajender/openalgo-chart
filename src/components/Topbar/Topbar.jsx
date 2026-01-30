@@ -9,7 +9,7 @@ import { ping } from '../../services/accountService';
 import { subscribeToConnectionStatus, ConnectionState } from '../../services/connectionStatus';
 import { sharedWebSocket } from '../../services/openalgo';
 import {
-    Plus, Star, Trash2, X, AlertCircle, Loader2, Layout as LayoutIcon, BarChart3, Bookmark, Circle, Radio, WifiOff
+    Plus, Star, Trash2, X, AlertCircle, Loader2, Layout as LayoutIcon, BarChart3, Bookmark, Circle, Radio, WifiOff, LogOut
 } from 'lucide-react';
 
 // Import extracted components (ready for future use)
@@ -27,7 +27,9 @@ const Topbar = ({
     isReplayMode = false, onSettingsClick, onTemplatesClick, onChartTemplatesClick,
     onStraddleClick, strategyConfig = null,
     onOptionsClick, onHeatmapClick, onAddIndicator,
-    onOpenConnectionStatus
+    onOpenConnectionStatus,
+    isAuthenticated = true,
+    onLogout
 }) => {
 
     const [showIndicators, setShowIndicators] = useState(false);
@@ -470,6 +472,16 @@ const Topbar = ({
                                 <div className={styles.scrollWrap}>
                                     <div className={styles.content}>
                                         <div className={styles.innerWrap}>
+
+                                            {/* rapoalgo branding - far left */}
+                                            <div className={styles.brandingSection}>
+                                                <img 
+                                                    src="/rapoalgo-icon.png" 
+                                                    alt="rapoalgo" 
+                                                    className={styles.brandingIcon}
+                                                />
+                                                <span className={styles.brandingText}>rapoalgo</span>
+                                            </div>
 
                                             {/* Hamburger Menu */}
                                             <div className={styles.group}>
@@ -946,7 +958,7 @@ const Topbar = ({
 
                                             </div>
 
-                                            {/* Backend Connection Status - Extreme Right */}
+                                            {/* Backend Connection Status */}
                                             <div className={styles.connectionStatusWrapper}>
                                                 <Tooltip content={isBackendConnected ? 'Backend Connected' : 'Backend Disconnected - Click to reconnect'} position="bottom">
                                                     <button 
@@ -978,6 +990,21 @@ const Topbar = ({
                                                     </button>
                                                 </Tooltip>
                                             </div>
+
+                                            {/* Logout - shown when authenticated (far right) */}
+                                            {isAuthenticated && onLogout && (
+                                                <Tooltip content="Logout" position="bottom">
+                                                    <button
+                                                        className={classNames(styles.button, styles.iconButton)}
+                                                        aria-label="Logout"
+                                                        onClick={onLogout}
+                                                    >
+                                                        <div className={styles.icon}>
+                                                            <LogOut size={18} strokeWidth={1.5} />
+                                                        </div>
+                                                    </button>
+                                                </Tooltip>
+                                            )}
 
                                         </div>
                                     </div>

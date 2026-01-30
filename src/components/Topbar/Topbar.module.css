@@ -378,6 +378,30 @@
     flex: 1;
 }
 
+/* rapoalgo branding */
+.brandingSection {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 12px;
+    padding-right: 12px;
+    border-right: 1px solid var(--tv-color-border, #363a45);
+}
+
+.brandingIcon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.brandingText {
+  font-size: 18px;
+  font-weight: 600;
+  color: #f57c00;
+  letter-spacing: 0.5px;
+  text-transform: lowercase;
+}
+
 /* Icons */
 .icon {
     display: flex;

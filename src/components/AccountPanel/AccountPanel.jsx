@@ -1147,7 +1147,7 @@ const AccountPanel = ({
                     <div className={`${styles.content} ${!isToolbarVisible ? styles.noToolbar : ''}`}>
                         {!isAuthenticated ? (
                             <div className={styles.emptyState}>
-                                <p>Connect to OpenAlgo to view account data</p>
+                                <p>Connect to rapoalgo to view account data</p>
                             </div>
                         ) : isLoading && positions.length === 0 ? (
                             <div className={styles.loading}>

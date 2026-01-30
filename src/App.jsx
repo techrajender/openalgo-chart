@@ -66,6 +66,7 @@ import CompareOptionsDialog from './components/Chart/CompareOptionsDialog';
 import ExchangeStatusPanel from './components/ExchangeStatus/ExchangeStatusPanel';
 import HolidaysPanel from './components/Holidays/HolidaysPanel';
 import ConnectionStatusPanel from './components/ConnectionStatus/ConnectionStatusPanel';
+import LogoutConfirmDialog from './components/LogoutConfirmDialog/LogoutConfirmDialog';
 
 // Lazy load additional heavy components
 const SectorHeatmapModal = lazy(() => import('./components/SectorHeatmap').then(m => ({ default: m.SectorHeatmapModal })));
@@ -805,6 +806,27 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
       return '';
     }
   });
+
+  // Logout confirmation state
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+
+  // Logout: clear API key, close WebSockets, show login page
+  const handleLogout = useCallback(() => {
+    try {
+      localStorage.removeItem('oa_apikey');
+      setApiKey('');
+      closeAllWebSockets();
+      setIsAuthenticated(false);
+      setShowLogoutConfirm(false);
+    } catch (e) {
+      console.error('Logout error:', e);
+    }
+  }, [setIsAuthenticated]);
+
+  // Show logout confirmation
+  const handleLogoutClick = useCallback(() => {
+    setShowLogoutConfirm(true);
+  }, []);
 
   // Tool handlers extracted to hook
   const {
@@ -2073,7 +2095,7 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
         backgroundColor: 'var(--tv-color-platform-background)',
         color: 'var(--tv-color-text-primary)'
       }}>
-        <div style={{ fontSize: '18px', marginBottom: '10px' }}>Connecting to OpenAlgo...</div>
+        <div style={{ fontSize: '18px', marginBottom: '10px' }}>Connecting to rapoalgo...</div>
         <div style={{ fontSize: '14px', color: 'var(--tv-color-text-secondary)' }}>Checking authentication</div>
       </div>
     );
@@ -2189,6 +2211,8 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
             onOptionsClick={() => setIsOptionChainOpen(true)}
             onHeatmapClick={() => setIsSectorHeatmapOpen(true)}
             onOpenConnectionStatus={() => setActiveRightPanel('connectionStatus')}
+            isAuthenticated={isAuthenticated}
+            onLogout={handleLogoutClick}
           />
         }
         leftToolbar={
@@ -2803,6 +2827,13 @@ function AppContent({ isAuthenticated, setIsAuthenticated }) {
         confirmText={confirmDialogState.confirmText}
         cancelText={confirmDialogState.cancelText}
         danger={confirmDialogState.danger}
+      />
+
+      {/* Logout Confirmation Dialog */}
+      <LogoutConfirmDialog
+        isOpen={showLogoutConfirm}
+        onConfirm={handleLogout}
+        onCancel={() => setShowLogoutConfirm(false)}
       />
     </OrderProvider>
   );

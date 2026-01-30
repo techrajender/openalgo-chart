@@ -531,7 +531,7 @@ const ANNScanner = ({
             <AlertCircle size={32} className={styles.emptyIcon} />
             <p className={styles.emptyTitle}>API not connected</p>
             <p className={styles.emptySubtitle}>
-              Connect to OpenAlgo API to scan stocks
+              Connect to rapoalgo API to scan stocks
             </p>
           </div>
         ) : isScanning && results.length === 0 ? (
